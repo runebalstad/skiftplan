@@ -1,0 +1,27 @@
+name: Feil
+description: Noe virker ikke som det skal
+labels: [feil]
+body:
+  - type: textarea
+    id: hva
+    attributes:
+      label: Hva skjedde?
+      description: Hva gjorde du, hva forventet du, og hva skjedde i stedet?
+    validations:
+      required: true
+  - type: dropdown
+    id: plattform
+    attributes:
+      label: Plattform
+      options: [Linux, Windows, Android, Annet]
+    validations:
+      required: true
+  - type: input
+    id: versjon
+    attributes:
+      label: Versjon og pakke
+      placeholder: "1.0.0, AppImage / deb / rpm / pacman / exe / APK"
+  - type: textarea
+    id: mer
+    attributes:
+      label: Skjermbilde eller annet som hjelper

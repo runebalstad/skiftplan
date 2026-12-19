@@ -1,0 +1,15 @@
+name: Ønske
+description: Forslag til noe nytt eller bedre
+labels: [ønske]
+body:
+  - type: textarea
+    id: behov
+    attributes:
+      label: Hva trenger du?
+      description: Beskriv situasjonen, gjerne med eksempel fra din turnus.
+    validations:
+      required: true
+  - type: textarea
+    id: forslag
+    attributes:
+      label: Forslag til løsning

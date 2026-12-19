@@ -1,0 +1,49 @@
+# Draft for gitlab.com/fdroid/fdroiddata: metadata/no.runeball.skiftplan.yml
+# Not submitted yet. Before submitting: the launcher icon must not be a company
+# logo (F-Droid forbids trademark infringement); build with
+#   python3 tools/icons/make-icons.py --style buer
+# and commit that before tagging. Check locally in the fdroidserver container:
+#   fdroid readmeta && fdroid rewritemeta no.runeball.skiftplan && fdroid lint no.runeball.skiftplan
+#   fdroid build -v -l no.runeball.skiftplan
+Categories:
+  - Time
+License: MIT
+AuthorName: runeball
+AuthorEmail: admin@runeball.no
+WebSite: https://skiftplan.runeball.no/
+SourceCode: https://github.com/runebalstad/skiftplan
+IssueTracker: https://github.com/runebalstad/skiftplan/issues
+
+AutoName: Skiftplan
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: The Norwegian name-day list is downloaded from webapi.no on first use (can be switched off).
+    nb-NO: Navnedagslista lastes ned fra webapi.no første gang (kan slås av).
+
+RepoType: git
+Repo: https://github.com/runebalstad/skiftplan.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: mobile/android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y nodejs npm
+    prebuild:
+      - cd ../..
+      - npm ci
+      - node build-www.mjs
+      - npx cap sync android
+    scandelete:
+      - mobile/node_modules/@esbuild
+      - mobile/node_modules/esbuild/bin
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

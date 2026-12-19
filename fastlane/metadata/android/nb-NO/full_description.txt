@@ -1,0 +1,25 @@
+Skiftplan viser hvilket skift laget ditt går, dag for dag eller hele året, og varsler deg før vakten starter.
+
+Turnus
+• Ferdig oppsett for 6-skift og 5-skift, eller legg inn din egen rotasjon
+• Egne helgetider for skift som er lengre i helgene
+• Se alle lag på én gang: hver dag viser hvilket lag som går formiddag, ettermiddag og natt
+
+Varsel før vakt
+• Varsel før hver vakt, fra 10 minutter til 3 timer før
+• Varslene kommer selv om appen er lukket
+• Eksporter vaktene til telefonens kalender med varsel
+
+Kalender
+• Røde dager, merkedager og navnedager
+• Valgfri skolerute med skoleferier og planleggingsdager
+• Abonner på kalendere fra Google, Outlook, iCloud og andre (iCal/ICS)
+• Merknader per dag og nedtellinger til det du gleder deg til
+
+Mer
+• Venneliste: se hvilket skift vennene dine går
+• Værvarsel fra Meteorologisk institutt
+• Lag et bakgrunnsbilde med vaktene dine til låseskjermen
+• Lyst og mørkt tema
+
+Ingen innlogging, ingen reklame. Dataene dine lagres bare på telefonen.

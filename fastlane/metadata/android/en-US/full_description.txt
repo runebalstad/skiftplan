@@ -1,0 +1,25 @@
+Skiftplan shows which shift your team works, day by day or the whole year, and reminds you before each shift starts. The interface is in Norwegian.
+
+Rotation
+• Ready-made 6-shift and 5-shift rotations, or enter your own
+• Separate weekend hours for shifts that are longer at weekends
+• See every team at once: each day shows which team works morning, afternoon and night
+
+Reminders
+• A notification before each shift, from 10 minutes to 3 hours ahead
+• Reminders arrive even when the app is closed
+• Export your shifts to the phone's calendar, with alarms
+
+Calendar
+• Norwegian public holidays, observances and name days
+• Optional school calendar with school holidays
+• Subscribe to calendars from Google, Outlook, iCloud and others (iCal/ICS)
+• Notes per day and countdowns
+
+More
+• Friends list: see which shift your friends work
+• Weather forecast from the Norwegian Meteorological Institute
+• Make a lock-screen wallpaper with your shifts
+• Light and dark theme
+
+No sign-in, no ads, no tracking. Your data stays on your phone.

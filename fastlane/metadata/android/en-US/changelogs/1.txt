@@ -1,0 +1,1 @@
+First release: 6-shift and 5-shift rotations, reminders before shifts, calendar subscriptions, themes, weather and wallpaper.

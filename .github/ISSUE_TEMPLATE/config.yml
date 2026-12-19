@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sikkerhetshull
+    url: https://github.com/runebalstad/skiftplan/security/advisories/new
+    about: Meld sikkerhetshull privat, ikke som en offentlig sak.
