@@ -4,9 +4,22 @@ import { defaultData } from '../src/lib/store.js';
 import { upcomingReminders, reminderId } from '../src/lib/reminders.js';
 import { shiftsToICS } from '../src/lib/shift-ics.js';
 import { parseICS, eventsBetween } from '../src/lib/ical.js';
-import { day } from '../src/lib/dates.js';
+import { day, addDays, toKey } from '../src/lib/dates.js';
 
-const cfg = defaultData(); // team A: FFEENN---- from 2026-01-05
+// The old five-team example: simple enough to reason about in tests.
+function exampleConfig() {
+  const cfg = defaultData();
+  const base = day(2026, 0, 5);
+  cfg.shifts = [
+    { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '', weekendEnd: '' },
+    { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
+    { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '', weekendEnd: '' },
+  ];
+  cfg.teams = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({ id, name: `${id}-skift`, pattern: 'FFEENN----', anchor: toKey(addDays(base, -2 * i)) }));
+  return cfg;
+}
+
+const cfg = exampleConfig(); // team A: FFEENN---- from 2026-01-05
 
 test('reminders one hour before each shift, future only', () => {
   const list = upcomingReminders(cfg, { teamId: 'A', from: new Date(2026, 0, 5, 5, 30), days: 6 });

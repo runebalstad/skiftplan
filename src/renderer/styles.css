@@ -819,3 +819,9 @@ input[type='url'] { height: 34px; padding: 0 10px; border: 1px solid var(--rule)
   .cal-list li { flex-wrap: wrap; }
   .tip { display: none !important; }
 }
+
+.banner-teams { display: flex; gap: 6px; }
+.weekend-time { display: block; text-align: right; }
+.special.school, .month-specials .school { color: var(--blue); }
+.special.school-free, .month-specials .school-free { color: var(--green); font-weight: 600; }
+.tip-specials .school, .tip-specials .school-free { opacity: 0.85; }

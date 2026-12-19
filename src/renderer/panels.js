@@ -3,7 +3,7 @@ import { state, commit, teamById } from './state.js';
 import {
   today, addDays, diffDays, dayOfYear, daysInYear, isoWeek, formatLong, capitalize, toKey, fromKey, WEEKDAYS, weekdayIndex, sameDay, day,
 } from '../lib/dates.js';
-import { shiftFor, teamsWorkingAt, dayRoster } from '../lib/shifts.js';
+import { shiftFor, teamsWorkingAt, dayRoster, shiftTimes } from '../lib/shifts.js';
 import { namesFor } from '../lib/namedays.js';
 import { specialDaysOn } from '../lib/holidays.js';
 import { editCountdown, editFriend } from './dialogs.js';
@@ -76,7 +76,7 @@ export function renderLeft(root) {
         'div',
         { class: 'today-shift', style: shift ? { background: shift.color, color: inkOn(shift.color) } : null, 'data-off': shift ? null : '' },
         h('span', null, mine ? mine.name : ''),
-        h('b', null, shift ? `${shift.name} ${shift.start}–${shift.end}` : 'Fri i dag'),
+        h('b', null, shift ? `${shift.name} ${shiftTimes(shift, d).start}–${shiftTimes(shift, d).end}` : 'Fri i dag'),
       ),
       nextShift && !shift
         ? h('p', { class: 'today-next' }, `Neste vakt: ${nextShift.s.name.toLowerCase()} ${nextShift.i === 1 ? 'i morgen' : `${WEEKDAYS[weekdayIndex(nextShift.d)]} ${nextShift.d.getDate()}.`}`)
@@ -107,7 +107,7 @@ export function renderLeft(root) {
       'section',
       { class: 'panel legend' },
       h('ul', null, data.shifts.map((s) =>
-        h('li', null, h('span', { class: 'swatch', style: { background: s.color } }), h('span', null, s.name), h('small', null, `${s.start}–${s.end}`)),
+        h('li', null, h('span', { class: 'swatch', style: { background: s.color } }), h('span', null, s.name), h('small', null, `${s.start}–${s.end}`, s.weekendStart ? h('span', { class: 'weekend-time' }, `helg ${s.weekendStart}–${s.weekendEnd}`) : null)),
       )),
     ),
   );

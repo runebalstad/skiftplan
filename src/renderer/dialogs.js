@@ -1,6 +1,6 @@
 import { h, clear, icons, iconButton, toast, inkOn } from './ui.js';
 import { state, commit, replaceData } from './state.js';
-import { newId, normalize } from '../lib/store.js';
+import { newId, normalize, sixShiftPlan } from '../lib/store.js';
 import { today, toKey, fromKey, addDays, isValidKey, MONTHS, capitalize, formatShort } from '../lib/dates.js';
 import { shiftCodeFor, unknownCodes, cleanPattern } from '../lib/shifts.js';
 import { printYear, printMonths } from './print.js';
@@ -218,6 +218,14 @@ function teamsTab(draft, rerender) {
         draft.teams.push({ id, name: `${id}-skift`, pattern: draft.teams[0]?.pattern || 'F-', anchor: toKey(today()) });
         rerender();
       }),
+      btn('Bruk Skiftplan (6-skift)', () => {
+        const std = sixShiftPlan();
+        draft.shifts = std.shifts;
+        draft.teams = std.teams;
+        if (!draft.teams.some((t) => t.id === draft.myTeam)) draft.myTeam = 'A';
+        rerender();
+        toast('Standard 6-skift er lagt inn. Trykk Lagre for å ta den i bruk.');
+      }),
       btn('Forskyv lagene jevnt', () => {
         // Same pattern for every team, each one starting a fixed number of days after the previous.
         const base = draft.teams[0];
@@ -236,7 +244,7 @@ function teamsTab(draft, rerender) {
 function shiftsTab(draft, rerender) {
   return [
     h('table', { class: 'shift-table' },
-      h('thead', null, h('tr', null, h('th', null, 'Kode'), h('th', null, 'Navn'), h('th', null, 'Farge'), h('th', null, 'Fra'), h('th', null, 'Til'), h('th'))),
+      h('thead', null, h('tr', null, h('th', null, 'Kode'), h('th', null, 'Navn'), h('th', null, 'Farge'), h('th', null, 'Fra'), h('th', null, 'Til'), h('th', null, 'Helg fra'), h('th', null, 'Helg til'), h('th'))),
       h('tbody', null, draft.shifts.map((s, i) =>
         h('tr', null,
           h('td', null, h('input', {
@@ -251,11 +259,13 @@ function shiftsTab(draft, rerender) {
           h('td', null, h('input', { type: 'color', value: s.color, 'aria-label': 'Farge', oninput: (e) => (s.color = e.target.value) })),
           h('td', null, h('input', { type: 'time', value: s.start, 'aria-label': 'Starter', onchange: (e) => e.target.value && (s.start = e.target.value) })),
           h('td', null, h('input', { type: 'time', value: s.end, 'aria-label': 'Slutter', onchange: (e) => e.target.value && (s.end = e.target.value) })),
+          h('td', null, h('input', { type: 'time', value: s.weekendStart, 'aria-label': 'Starter i helgen', onchange: (e) => (s.weekendStart = e.target.value) })),
+          h('td', null, h('input', { type: 'time', value: s.weekendEnd, 'aria-label': 'Slutter i helgen', onchange: (e) => (s.weekendEnd = e.target.value) })),
           h('td', null, draft.shifts.length > 1 ? iconButton(icons.trash, `Fjern ${s.name}`, () => { draft.shifts.splice(i, 1); rerender(); }) : null),
         ),
       )),
     ),
-    h('p', { class: 'help' }, 'Et skift som slutter tidligere enn det starter, går over midnatt.'),
+    h('p', { class: 'help' }, 'Et skift som slutter tidligere enn det starter, går over midnatt. Helgetider gjelder lørdag og søndag; tomt betyr samme tider som ellers.'),
     h('div', { class: 'row-actions' }, btn('Legg til skift', () => {
       const used = new Set(draft.shifts.map((s) => s.code));
       const code = 'DKLMOPRSTUVXYZ'.split('').find((c) => !used.has(c));
@@ -370,7 +380,7 @@ function dataTab(draft, rerender) {
   const check = (key, label) =>
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings[key], onchange: (e) => (draft.settings[key] = e.target.checked) }), label);
   return [
-    h('div', { class: 'checks' }, check('showObservances', 'Vis merkedager i kalenderen'), check('showNamedays', 'Vis navnedager')),
+    h('div', { class: 'checks' }, check('showObservances', 'Vis merkedager i kalenderen'), check('showNamedays', 'Vis navnedager'), check('showSchool', 'Vis skolerute 2027 (skoleferier og planleggingsdager)')),
     h('h3', null, 'Sikkerhetskopi'),
     h('p', { class: 'help' }, 'Eksporten tar med skift, lag, venner, nedtellinger og merknader.'),
     h('div', { class: 'row-actions' },

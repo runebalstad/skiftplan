@@ -6,6 +6,19 @@ import { easter, isRedDay, specialDaysOn } from '../src/lib/holidays.js';
 import { defaultData, normalize } from '../src/lib/store.js';
 import { namesFor } from '../src/lib/namedays.js';
 
+// The old five-team example: simple enough to reason about in tests.
+function exampleConfig() {
+  const cfg = defaultData();
+  const base = day(2026, 0, 5);
+  cfg.shifts = [
+    { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '', weekendEnd: '' },
+    { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
+    { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '', weekendEnd: '' },
+  ];
+  cfg.teams = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({ id, name: `${id}-skift`, pattern: 'FFEENN----', anchor: toKey(addDays(base, -2 * i)) }));
+  return cfg;
+}
+
 test('date helpers', () => {
   assert.equal(diffDays(day(2026, 2, 28), day(2026, 2, 30)), 2); // across DST change
   assert.equal(isoWeek(day(2026, 11, 19)), 51);
@@ -15,7 +28,7 @@ test('date helpers', () => {
 });
 
 test('example rotation covers every shift exactly once per day', () => {
-  const cfg = defaultData();
+  const cfg = exampleConfig();
   for (let i = -400; i < 400; i++) {
     const d = addDays(day(2026, 0, 1), i);
     const codes = dayRoster(cfg, d).map((r) => r.shift?.code).filter(Boolean).sort();
@@ -24,7 +37,7 @@ test('example rotation covers every shift exactly once per day', () => {
 });
 
 test('rotation repeats before the anchor date', () => {
-  const cfg = defaultData();
+  const cfg = exampleConfig();
   const a = day(2026, 0, 5);
   assert.equal(shiftFor(cfg, 'A', a).code, 'F');
   assert.equal(shiftFor(cfg, 'A', addDays(a, -10)).code, 'F');
@@ -33,7 +46,7 @@ test('rotation repeats before the anchor date', () => {
 });
 
 test('night shift still counts after midnight', () => {
-  const cfg = defaultData();
+  const cfg = exampleConfig();
   // Team A works nights on 2026-01-09 and 2026-01-10 (positions 4 and 5).
   const after = new Date(2026, 0, 11, 3, 0);
   const working = teamsWorkingAt(cfg, after);
@@ -44,7 +57,7 @@ test('night shift still counts after midnight', () => {
 });
 
 test('unknown pattern codes are reported', () => {
-  assert.deepEqual(unknownCodes(defaultData(), 'FFX--N'), ['X']);
+  assert.deepEqual(unknownCodes(exampleConfig(), 'FFX--N'), ['X']);
 });
 
 test('easter and Norwegian red days', () => {
@@ -64,7 +77,7 @@ test('name days', () => {
 });
 
 test('normalize survives junk and keeps valid entries', () => {
-  assert.equal(normalize(null).teams.length, 5);
+  assert.equal(normalize(null).teams.length, 6);
   const n = normalize({
     shifts: [{ code: 'd', name: 'Dag', color: 'red', start: '7:00', end: '15:30' }],
     teams: [{ id: 'X', pattern: 'd d - -', anchor: '2026-02-30' }],
@@ -74,7 +87,7 @@ test('normalize survives junk and keeps valid entries', () => {
     notes: { '2026-12-24': 'Julaften', bad: 'x', '2026-12-25': '  ' },
     settings: { location: { lat: 999, lon: 0 } },
   });
-  assert.deepEqual(n.shifts[0], { code: 'D', name: 'Dag', color: '#888888', start: '00:00', end: '15:30' });
+  assert.deepEqual(n.shifts[0], { code: 'D', name: 'Dag', color: '#888888', start: '00:00', end: '15:30', weekendStart: '', weekendEnd: '' });
   assert.equal(n.teams[0].pattern, 'DD--');
   assert.equal(n.myTeam, 'X');
   assert.equal(n.friends.length, 1);

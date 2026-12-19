@@ -1,4 +1,4 @@
-import { addDays, diffDays, fromKey, parseTime, day } from './dates.js';
+import { addDays, diffDays, fromKey, parseTime, day, weekdayIndex } from './dates.js';
 
 /**
  * A rotation is a string with one character per day: a shift code (e.g. F, E, N)
@@ -31,9 +31,18 @@ export function dayRoster(config, date) {
   return config.teams.map((team) => ({ team, shift: shiftFor(config, team.id, date) }));
 }
 
+/** Start/end of a shift on a given day: weekend hours on Saturday and Sunday if set. */
+export function shiftTimes(shift, date) {
+  if (date && weekdayIndex(date) >= 5 && shift.weekendStart && shift.weekendEnd) {
+    return { start: shift.weekendStart, end: shift.weekendEnd };
+  }
+  return { start: shift.start, end: shift.end };
+}
+
 /** A shift whose end is at or before its start runs past midnight. */
-export function crossesMidnight(shift) {
-  return parseTime(shift.end) <= parseTime(shift.start);
+export function crossesMidnight(shift, date) {
+  const t = shiftTimes(shift, date);
+  return parseTime(t.end) <= parseTime(t.start);
 }
 
 /**
@@ -47,15 +56,17 @@ export function teamsWorkingAt(config, when) {
   for (const team of config.teams) {
     const cur = shiftFor(config, team.id, d);
     if (cur) {
-      const s = parseTime(cur.start);
-      const e = parseTime(cur.end);
-      if (minutes >= s && (crossesMidnight(cur) || minutes < e)) {
+      const t = shiftTimes(cur, d);
+      const s = parseTime(t.start);
+      const e = parseTime(t.end);
+      if (minutes >= s && (crossesMidnight(cur, d) || minutes < e)) {
         out.push({ team, shift: cur });
         continue;
       }
     }
-    const prev = shiftFor(config, team.id, addDays(d, -1));
-    if (prev && crossesMidnight(prev) && minutes < parseTime(prev.end)) {
+    const y = addDays(d, -1);
+    const prev = shiftFor(config, team.id, y);
+    if (prev && crossesMidnight(prev, y) && minutes < parseTime(shiftTimes(prev, y).end)) {
       out.push({ team, shift: prev });
     }
   }

@@ -3,11 +3,24 @@ import { state, commit, teamById } from './state.js';
 import {
   MONTHS, WEEKDAYS, day, addDays, sameDay, today, weekdayIndex, daysInMonth, isoWeek, toKey, formatLong, capitalize,
 } from '../lib/dates.js';
-import { shiftFor, dayRoster } from '../lib/shifts.js';
+import { shiftFor, dayRoster, shiftTimes } from '../lib/shifts.js';
+import { schoolDay } from '../lib/school.js';
 import { isRedDay, specialDaysOn } from '../lib/holidays.js';
 import { prepareRange, eventsOn, eventTime } from './calendars.js';
 
-const shiftTime = (s) => `${s.start.replace(':00', '')}–${s.end.replace(':00', '')}`;
+const shiftTime = (s, d) => {
+  const t = shiftTimes(s, d);
+  return `${t.start.replace(':00', '')}–${t.end.replace(':00', '')}`;
+};
+
+/** Holidays, observances and (if turned on) the school calendar for a day. */
+export function dayLabels(d) {
+  const { settings } = state.data;
+  const list = specialDaysOn(d).filter((x) => x.kind === 'holiday' || settings.showObservances);
+  const school = settings.showSchool ? schoolDay(d) : null;
+  if (school) list.push({ name: school.name, kind: school.kind, first: school.first });
+  return list;
+}
 
 /** Month grid: weeks as rows, Monday first. Shift strips join across consecutive days. */
 export function renderMonth(root) {
@@ -34,12 +47,12 @@ export function renderMonth(root) {
       // A run of the same shift is drawn once, from its first day in the week.
       const sameAs = (k) => {
         const o = addDays(monday, k);
-        return shift && (o.getMonth() !== m) === outside && shiftFor(data, ui.team, o)?.code === shift.code;
+        return shift && (o.getMonth() !== m) === outside && shiftFor(data, ui.team, o)?.code === shift.code && shiftTime(shift, o) === shiftTime(shift, d);
       };
       const runStart = shift && !(i > 0 && sameAs(i - 1));
       let span = 1;
       while (runStart && i + span < 7 && sameAs(i + span)) span++;
-      const specials = data.settings.showObservances ? specialDaysOn(d) : specialDaysOn(d).filter((x) => x.kind === 'holiday');
+      const specials = dayLabels(d);
       const note = data.notes[toKey(d)];
 
       const cell = h(
@@ -74,7 +87,7 @@ export function renderMonth(root) {
                   right: `calc(${-(span - 1)} * (100% + 1px) + 6px)`,
                 },
               },
-              h('span', null, shift.name, h('small', null, shiftTime(shift))),
+              h('span', null, shift.name, h('small', null, shiftTime(shift, d))),
             )
           : null,
       );
@@ -85,8 +98,10 @@ export function renderMonth(root) {
   const specialList = [];
   for (let i = 1; i <= daysInMonth(y, m); i++) {
     const d = day(y, m, i);
-    for (const s of specialDaysOn(d)) {
-      if (s.kind === 'holiday' || data.settings.showObservances) specialList.push({ d, ...s });
+    for (const s of dayLabels(d)) {
+      // A school holiday spanning many days is listed once, on its first day.
+      if (s.kind === 'school-free' && !(s.first || i === 1)) continue;
+      specialList.push({ d, ...s });
     }
   }
 
@@ -189,7 +204,7 @@ export function renderYear(root) {
 /** Content for the hover card: every team's shift that day, friends, red days, note. */
 export function dayCard(d) {
   const { data } = state;
-  const specials = specialDaysOn(d);
+  const specials = dayLabels(d);
   const note = data.notes[toKey(d)];
   return h(
     'div',

@@ -8,7 +8,7 @@ const root = () => document.getElementById('print-root');
 
 function legend() {
   return h('ul', { class: 'p-legend' }, state.data.shifts.map((s) =>
-    h('li', null, h('span', { style: { background: s.color } }), `${s.name} ${s.start}–${s.end}`)));
+    h('li', null, h('span', { style: { background: s.color } }), `${s.name} ${s.start}–${s.end}${s.weekendStart ? `, helg ${s.weekendStart}–${s.weekendEnd}` : ''}`)));
 }
 
 export function printYear(year, teamId) {

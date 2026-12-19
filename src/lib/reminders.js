@@ -1,9 +1,9 @@
 import { addDays, day, parseTime, WEEKDAYS, weekdayIndex, toKey } from './dates.js';
-import { shiftFor } from './shifts.js';
+import { shiftFor, shiftTimes } from './shifts.js';
 
 /** When a shift on a given day starts, as a Date. */
 export function shiftStart(shift, date) {
-  const m = parseTime(shift.start);
+  const m = parseTime(shiftTimes(shift, date).start);
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(m / 60), m % 60);
 }
 
@@ -40,7 +40,7 @@ export function upcomingReminders(config, { teamId, minutesBefore = 60, from = n
       at,
       start,
       title: `${shift.name} om ${when}`,
-      body: `${team.name} starter kl. ${shift.start} ${WEEKDAYS[weekdayIndex(d)]} ${d.getDate()}.${d.getMonth() + 1}. Slutter ${shift.end}.`,
+      body: `${team.name} starter kl. ${shiftTimes(shift, d).start} ${WEEKDAYS[weekdayIndex(d)]} ${d.getDate()}.${d.getMonth() + 1}. Slutter ${shiftTimes(shift, d).end}.`,
       shift: shift.code,
     });
   }

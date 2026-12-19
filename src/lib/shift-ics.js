@@ -1,7 +1,7 @@
 // Exports a team's shifts as an iCalendar file with a reminder before each
 // shift, for phones and calendar apps (Google, Apple, Outlook).
 import { addDays, day, toKey } from './dates.js';
-import { shiftFor, crossesMidnight } from './shifts.js';
+import { shiftFor, crossesMidnight, shiftTimes } from './shifts.js';
 import { shiftStart } from './reminders.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -46,8 +46,10 @@ export function shiftsToICS(config, { teamId, from, months = 12, minutesBefore =
     const shift = shiftFor(config, teamId, d);
     if (!shift) continue;
     const s = shiftStart(shift, d);
-    const e = shiftStart(shift, crossesMidnight(shift) ? addDays(d, 1) : d);
-    const endAt = shift.end === shift.start ? new Date(s.getTime() + 24 * 3600000) : new Date(e.getFullYear(), e.getMonth(), e.getDate(), ...shift.end.split(':').map(Number));
+    const t = shiftTimes(shift, d);
+    const endDay = crossesMidnight(shift, d) ? addDays(d, 1) : d;
+    const [eh, em] = t.end.split(':').map(Number);
+    const endAt = t.end === t.start ? new Date(s.getTime() + 24 * 3600000) : new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate(), eh, em);
     lines.push(
       'BEGIN:VEVENT',
       `UID:skiftplan-${team.id}-${toKey(d)}@skiftplan`,
@@ -58,7 +60,7 @@ export function shiftsToICS(config, { teamId, from, months = 12, minutesBefore =
       'TRANSP:OPAQUE',
     );
     if (minutesBefore > 0) {
-      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`${shift.name} starter kl. ${shift.start}`)}`, `TRIGGER:-PT${minutesBefore}M`, 'END:VALARM');
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`${shift.name} starter kl. ${t.start}`)}`, `TRIGGER:-PT${minutesBefore}M`, 'END:VALARM');
     }
     lines.push('END:VEVENT');
   }

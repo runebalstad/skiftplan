@@ -4,27 +4,36 @@ import { cleanPattern } from './shifts.js';
 export const DATA_VERSION = 1;
 
 /**
- * Example rotation: five teams on a ten-day cycle, two days on each shift
- * followed by four off. Offsetting the teams by two days gives exactly one
- * team per shift every day. Users replace this with their own plan.
+ * 6-skift: one 84-day rotation shared by teams A–F,
+ * each 14 days apart. Weekdays run three 8-hour shifts (F, E, N); weekends
+ * only F and N, as 12-hour shifts. Checked day by day against the 2027 plan.
  */
+export const SIX_SHIFT_PATTERN = '---FFF-NNN--EEE--EE-FFFF---------------------NNNN---FFF-NNN--EEE--EE-FFFF-------NNNN';
+const SIX_SHIFT_OFFSETS = { A: 0, B: 28, C: 70, D: 42, E: 56, F: 14 };
+
+export function sixShiftPlan() {
+  const base = day(2027, 0, 1);
+  return {
+    shifts: [
+      { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '06:00', weekendEnd: '18:00' },
+      { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
+      { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '18:00', weekendEnd: '06:00' },
+    ],
+    teams: Object.entries(SIX_SHIFT_OFFSETS).map(([id, offset]) => ({
+      id,
+      name: `${id}-skift`,
+      pattern: SIX_SHIFT_PATTERN,
+      anchor: toKey(addDays(base, -offset)),
+    })),
+  };
+}
+
 export function defaultData() {
-  const base = day(2026, 0, 5);
-  const pattern = 'FFEENN----';
-  const teams = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
-    id,
-    name: `${id}-skift`,
-    pattern,
-    anchor: toKey(addDays(base, -2 * i)),
-  }));
+  const { shifts, teams } = sixShiftPlan();
   return {
     version: DATA_VERSION,
     configured: false,
-    shifts: [
-      { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00' },
-      { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00' },
-      { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00' },
-    ],
+    shifts,
     teams,
     myTeam: 'A',
     friends: [],
@@ -36,6 +45,7 @@ export function defaultData() {
       showObservances: true,
       showNamedays: true,
       showRoster: true,
+      showSchool: false,
       theme: 'skiftplan',
       location: null,
       reminders: true,
@@ -59,6 +69,11 @@ export const newId = () => `${Date.now().toString(36)}${(idCounter++).toString(3
 export function normalize(raw) {
   const def = defaultData();
   if (!raw || typeof raw !== 'object') return def;
+  // Data saved before the 6-shift plan became standard still holds the old,
+  // never-confirmed five-team example: replace it with the real plan.
+  if (!raw.configured && Array.isArray(raw.teams) && raw.teams.length === 5 && raw.teams.every((t) => t && t.pattern === 'FFEENN----')) {
+    raw = { ...raw, teams: def.teams, shifts: def.shifts, myTeam: 'A' };
+  }
 
   const shifts = Array.isArray(raw.shifts)
     ? raw.shifts
@@ -69,6 +84,8 @@ export function normalize(raw) {
           color: color(s.color, '#888888'),
           start: time(s.start, '00:00'),
           end: time(s.end, '00:00'),
+          weekendStart: time(s.weekendStart, ''),
+          weekendEnd: time(s.weekendEnd, ''),
         }))
     : def.shifts;
 
@@ -138,6 +155,7 @@ export function normalize(raw) {
       showObservances: s.showObservances !== false,
       showNamedays: s.showNamedays !== false,
       showRoster: s.showRoster !== false,
+      showSchool: !!s.showSchool,
       theme: /^(skiftplan|skiftplan-natt|system|omarchy:[A-Za-z0-9._-]{1,60})$/.test(s.theme) ? s.theme : 'skiftplan',
       location,
       reminders: s.reminders !== false,

@@ -83,8 +83,16 @@ function renderMain() {
   const body = h('div', { class: 'main-body' });
   const banner = !state.data.configured
     ? h('div', { class: 'banner' },
-        h('p', null, 'Kalenderen viser en eksempelrotasjon. Legg inn turnusen din, så stemmer den med dine vakter.'),
-        h('button', { class: 'btn primary', onclick: () => openSettings('teams') }, 'Legg inn turnus'))
+        h('p', null, 'Hvilket lag går du på?'),
+        h('div', { class: 'banner-teams' }, state.data.teams.map((t) => h('button', {
+          class: 'team-chip',
+          onclick: () => {
+            state.data.myTeam = t.id;
+            state.data.configured = true;
+            state.ui.team = t.id;
+            commit();
+          },
+        }, t.id.length <= 2 ? t.id : t.name))))
     : null;
   clear(main, banner, body);
   if (state.ui.view === 'year') renderYear(body);
