@@ -384,6 +384,26 @@ ipcMain.handle('cal:store', (_e, id, text) => writeAtomic(calFile(id), checkIcs(
 ipcMain.handle('cal:read', (_e, id) => (fs.existsSync(calFile(id)) ? fs.readFileSync(calFile(id), 'utf8') : null));
 ipcMain.handle('cal:remove', (_e, id) => fs.rmSync(calFile(id), { force: true }));
 
+// --- IPC: name days ----------------------------------------------------------------
+// Fetched from webapi.no on first use, cached for half a year in the data folder.
+const NAMEDAYS_MAX_AGE = 182 * 24 * 3600 * 1000;
+ipcMain.handle('namedays:get', async () => {
+  const file = path.join(DATA_DIR, 'namedays.json');
+  const cached = readJson(file);
+  let fresh = false;
+  try { fresh = Date.now() - fs.statSync(file).mtimeMs < NAMEDAYS_MAX_AGE; } catch { /* no cache yet */ }
+  if (cached && fresh) return cached;
+  try {
+    const res = await net.fetch('https://webapi.no/api/v1/namedays', { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
+    if (!res.ok) throw new Error(String(res.status));
+    const body = await res.json();
+    writeAtomic(file, JSON.stringify(body));
+    return body;
+  } catch {
+    return cached; // offline: keep using what we have
+  }
+});
+
 // --- IPC: themes -------------------------------------------------------------------
 // Omarchy keeps themes in two places and the active one under ~/.local/state.
 const os = require('node:os');

@@ -4,7 +4,7 @@ import { day, addDays, toKey, isoWeek, dayOfYear, diffDays } from '../src/lib/da
 import { shiftFor, teamsWorkingAt, dayRoster, unknownCodes } from '../src/lib/shifts.js';
 import { easter, isRedDay, specialDaysOn } from '../src/lib/holidays.js';
 import { defaultData, normalize, fiveShiftPlan } from '../src/lib/store.js';
-import { namesFor } from '../src/lib/namedays.js';
+import { namesFor, parseNamedays, setNamedays } from '../src/lib/namedays.js';
 
 const exampleConfig = () => ({ ...defaultData(), ...fiveShiftPlan() });
 
@@ -61,8 +61,16 @@ test('easter and Norwegian red days', () => {
   assert.ok(specialDaysOn(day(2026, 1, 8)).some((x) => x.name === 'Morsdag'));
 });
 
-test('name days', () => {
+test('name days are parsed from webapi.no and looked up by date', () => {
+  const days = [];
+  for (let m = 1; m <= 12; m++) for (let d = 1; d <= 31; d++) if (new Date(2024, m - 1, d).getMonth() === m - 1) days.push({ month: m, day: d, names: [] });
+  days.find((x) => x.month === 1 && x.day === 2).names = ['Dagfinn', 'Dagfrid'];
+  const map = parseNamedays({ data: days });
+  assert.equal(Object.keys(map).length, 366);
+  setNamedays(map);
   assert.deepEqual(namesFor(day(2026, 0, 2)), ['Dagfinn', 'Dagfrid']);
+  assert.equal(parseNamedays({ data: [{ month: 13, day: 1, names: [] }] }), null);
+  assert.equal(parseNamedays(null), null);
 });
 
 test('normalize survives junk and keeps valid entries', () => {

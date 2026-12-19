@@ -10,6 +10,7 @@ import { loadCalendars, syncDue, openCalendars } from './calendars.js';
 import { openDialog } from './dialogs.js';
 import { upcomingReminders } from '../lib/reminders.js';
 import { ZOOM_STEPS } from '../lib/store.js';
+import { parseNamedays, setNamedays, hasNamedays } from '../lib/namedays.js';
 import { toast } from './ui.js';
 
 let lastReminders = '';
@@ -149,6 +150,7 @@ function renderAll() {
   renderRight($('right'));
   renderOnDuty($('on-duty'));
   syncReminders();
+  if (state.data.settings.showNamedays && !hasNamedays()) loadNamedays();
 }
 
 // --- Hover card and selection ----------------------------------------------------
@@ -243,6 +245,18 @@ function wireKeys() {
 
 // --- Start ------------------------------------------------------------------------
 
+/** Name days are fetched (and cached) only when they are switched on. */
+let namedaysTried = false;
+async function loadNamedays() {
+  if (!state.data.settings.showNamedays || hasNamedays() || namedaysTried) return;
+  namedaysTried = true; // once per start; a failed fetch is not retried on every redraw
+  const map = parseNamedays(await window.skiftplan.namedays().catch(() => null));
+  if (map) {
+    setNamedays(map);
+    render();
+  }
+}
+
 async function start() {
   await loadState();
   await loadThemes();
@@ -267,6 +281,7 @@ async function start() {
 
   renderAll();
   ensureWeather(render);
+  loadNamedays();
   syncDue();
 
   let lastDay = today();

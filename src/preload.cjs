@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('skiftplan', {
   calStore: call('cal:store'),
   calRead: call('cal:read'),
   calRemove: call('cal:remove'),
+  namedays: call('namedays:get'),
   themes: call('themes:list'),
   currentTheme: call('themes:current'),
   setReminders: call('reminders:set'),

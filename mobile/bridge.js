@@ -135,6 +135,19 @@ window.skiftplan = {
   calRead: (id) => readText(calPath(id)),
   calRemove: (id) => Filesystem.deleteFile({ path: calPath(id), directory: Directory.Data }).catch(() => {}),
 
+  async namedays() {
+    const path = 'namedays.json';
+    const cached = await readText(path);
+    const stat = await Filesystem.stat({ path, directory: Directory.Data }).catch(() => null);
+    if (cached && stat && Date.now() - Number(stat.mtime) < 182 * 24 * 3600 * 1000) return JSON.parse(cached);
+    try {
+      const body = await getJson('https://webapi.no/api/v1/namedays');
+      await writeText(path, JSON.stringify(body));
+      return body;
+    } catch {
+      return cached ? JSON.parse(cached) : null;
+    }
+  },
   themes: async () => [],
   currentTheme: async () => null,
   onThemeChanged: () => {},
