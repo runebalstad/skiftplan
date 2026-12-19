@@ -341,7 +341,14 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     DATA_DIR = dataDirectory();
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.accessSync(DATA_DIR, fs.constants.W_OK);
+    } catch {
+      // Portable mode next to a read-only install (e.g. /opt, /nix/store): use the normal place.
+      DATA_DIR = app.getPath('userData');
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
     Menu.setApplicationMenu(null);
     protocol.handle('app', serveApp);
     createWindow();
