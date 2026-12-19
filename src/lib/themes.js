@@ -5,12 +5,12 @@ export const BUILTIN = [
   {
     id: 'skiftplan',
     name: 'Skiftplan',
-    colors: { mode: 'light', background: '#E9EDF0', sheet: '#FFFFFF', foreground: '#1B2836', muted: '#566474', selection: '#C7D0D8', accent: '#1B2836', red: '#C62F2A', green: '#227050', blue: '#2F5DB8', yellow: '#FFF6D6' },
+    colors: { mode: 'light', background: '#E9EDF0', sheet: '#FFFFFF', foreground: '#1B2836', muted: '#566474', selection: '#C7D0D8', accent: '#1B2836', red: '#D31B10', green: '#4DA530', blue: '#283989', yellow: '#FFFBD6' },
   },
   {
     id: 'skiftplan-natt',
     name: 'Skiftplan natt',
-    colors: { mode: 'dark', background: '#141C26', sheet: '#1B2531', foreground: '#E4E9EE', muted: '#8C99A8', selection: '#2E3B4A', accent: '#E3BE3B', red: '#F0736C', green: '#5CC08F', blue: '#7EA6F2', yellow: '#3A3420' },
+    colors: { mode: 'dark', background: '#141C26', sheet: '#1B2531', foreground: '#E4E9EE', muted: '#8C99A8', selection: '#2E3B4A', accent: '#E9E624', red: '#F0736C', green: '#4DA530', blue: '#7E95E6', yellow: '#3A3420' },
   },
 ];
 

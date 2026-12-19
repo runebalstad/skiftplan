@@ -105,7 +105,7 @@ function createWindow() {
     ...(SHOTS ? { width: SHOTS.width || 1400, height: SHOTS.height || 880, x: undefined, y: undefined } : {}),
     backgroundColor: '#E9EDF0',
     title: 'Skiftplan',
-    icon: path.join(ROOT, 'renderer', 'icon.png'),
+    icon: ICON(),
     webPreferences: {
       preload: path.join(ROOT, 'preload.cjs'),
       contextIsolation: true,
@@ -446,7 +446,8 @@ let background = false;
 let quitting = false;
 let tray = null;
 let reminderTimers = [];
-const ICON = () => path.join(ROOT, 'renderer', 'icon.png');
+let iconVariant = 'clear';
+const ICON = (size = 256) => path.join(ROOT, 'renderer', 'icons', `${iconVariant}-${size}.png`);
 
 function showWindow() {
   if (!win) return;
@@ -481,7 +482,7 @@ ipcMain.handle('reminders:test', () => notify('Skiftplan', 'Varsler fungerer. Sl
 
 function setTray(on) {
   if (on && !tray) {
-    tray = new Tray(nativeImage.createFromPath(ICON()).resize({ width: 22, height: 22 }));
+    tray = new Tray(nativeImage.createFromPath(ICON(process.platform === 'win32' ? 32 : 22)));
     tray.setToolTip('Skiftplan');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Åpne Skiftplan', click: showWindow },
@@ -494,6 +495,26 @@ function setTray(on) {
     tray = null;
   }
 }
+
+/** Switches window, tray and (Linux) menu icon between the transparent and white variants. */
+ipcMain.handle('app:icon', (_e, variant) => {
+  iconVariant = variant === 'white' ? 'white' : 'clear';
+  if (win) win.setIcon(nativeImage.createFromPath(ICON()));
+  if (tray) tray.setImage(nativeImage.createFromPath(ICON(process.platform === 'win32' ? 32 : 22)));
+  if (process.platform === 'linux') {
+    // A user icon with the app's name takes precedence over the installed one.
+    const base = path.join(app.getPath('home'), '.local/share/icons/hicolor');
+    for (const s of [16, 24, 32, 48, 64, 128, 256, 512]) {
+      try {
+        const dir = path.join(base, `${s}x${s}`, 'apps');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.copyFileSync(ICON(s), path.join(dir, 'skiftplan.png'));
+      } catch {
+        /* the icon theme is a convenience */
+      }
+    }
+  }
+});
 
 ipcMain.handle('app:background', (_e, on) => {
   background = !!on;
@@ -545,7 +566,9 @@ if (!app.requestSingleInstanceLock()) {
     }
     Menu.setApplicationMenu(null);
     protocol.handle('app', serveApp);
-    background = !SHOTS && !!readJson(dataFile())?.settings?.background;
+    const saved = readJson(dataFile())?.settings;
+    background = !SHOTS && !!saved?.background;
+    iconVariant = saved?.appIcon === 'white' ? 'white' : 'clear';
     createWindow();
     setTray(background);
     watchOmarchyTheme();

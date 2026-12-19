@@ -32,5 +32,6 @@ contextBridge.exposeInMainWorld('skiftplan', {
   exportShifts: call('ics:export'),
   setBackground: call('app:background'),
   setAutostart: call('app:autostart'),
+  setAppIcon: call('app:icon'),
   onThemeChanged: (fn) => ipcRenderer.on('themes:changed', () => fn()),
 });

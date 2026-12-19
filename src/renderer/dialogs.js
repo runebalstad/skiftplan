@@ -148,6 +148,7 @@ export function openSettings(startTab = 'teams') {
     const after = state.data.settings;
     if (!window.skiftplan.mobile) {
       if (after.background !== before.background) window.skiftplan.setBackground(after.background);
+      if (after.appIcon !== before.appIcon) window.skiftplan.setAppIcon(after.appIcon);
       if (after.autostart !== before.autostart) window.skiftplan.setAutostart(after.autostart).catch((e) => toast(`Autostart: ${e.message}`, 'error'));
     }
     commit();
@@ -338,8 +339,18 @@ function lookTab(draft, rerender) {
       h('i', { style: { background: v['--red'] } })),
     h('span', { class: 'theme-name' }, t.name));
   };
+  const iconCard = (id, label) => h('button', {
+    type: 'button',
+    class: `icon-card ${draft.settings.appIcon === id ? 'on' : ''}`,
+    'aria-pressed': String(draft.settings.appIcon === id),
+    onclick: () => { draft.settings.appIcon = id; rerender(); },
+  }, h('span', { class: 'icon-preview' }, h('img', { src: `icons/${id}-64.png`, alt: '' })), h('span', null, label));
   return [
     roster,
+    window.skiftplan.mobile ? null : [
+      h('h3', null, 'Appikon'),
+      h('div', { class: 'icon-choice' }, iconCard('clear', 'Gjennomsiktig'), iconCard('white', 'Hvit bakgrunn')),
+    ],
     h('h3', null, 'Tema'),
     h('div', { class: 'theme-grid' }, themeChoices().map(card)),
   ];

@@ -15,9 +15,9 @@ export function sixShiftPlan() {
   const base = day(2027, 0, 1);
   return {
     shifts: [
-      { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '06:00', weekendEnd: '18:00' },
-      { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
-      { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '18:00', weekendEnd: '06:00' },
+      { code: 'F', name: 'Formiddag', color: '#e9e624', start: '06:00', end: '14:00', weekendStart: '06:00', weekendEnd: '18:00' },
+      { code: 'E', name: 'Ettermiddag', color: '#283989', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
+      { code: 'N', name: 'Natt', color: '#d31b10', start: '22:00', end: '06:00', weekendStart: '18:00', weekendEnd: '06:00' },
     ],
     teams: Object.entries(SIX_SHIFT_OFFSETS).map(([id, offset]) => ({
       id,
@@ -38,9 +38,9 @@ export function fiveShiftPlan() {
   const base = day(2026, 0, 5);
   return {
     shifts: [
-      { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '', weekendEnd: '' },
-      { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
-      { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '', weekendEnd: '' },
+      { code: 'F', name: 'Formiddag', color: '#e9e624', start: '06:00', end: '14:00', weekendStart: '', weekendEnd: '' },
+      { code: 'E', name: 'Ettermiddag', color: '#283989', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
+      { code: 'N', name: 'Natt', color: '#d31b10', start: '22:00', end: '06:00', weekendStart: '', weekendEnd: '' },
     ],
     teams: ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
       id,
@@ -76,6 +76,7 @@ export function defaultData() {
       showRoster: true,
       showSchool: false,
       theme: 'skiftplan',
+      appIcon: 'clear',
       location: null,
       reminders: true,
       remindMinutes: 60,
@@ -104,13 +105,15 @@ export function normalize(raw) {
     raw = { ...raw, teams: def.teams, shifts: def.shifts, myTeam: 'A' };
   }
 
+  // Shifts still in the earlier default colours follow the new icon colours.
+  const ICON_COLORS = { '#e3be3b': '#e9e624', '#3f63bf': '#283989', '#5e4e9e': '#d31b10' };
   const shifts = Array.isArray(raw.shifts)
     ? raw.shifts
         .filter((s) => s && /^[A-Z0-9]$/i.test(s.code) && s.code !== '-')
         .map((s) => ({
           code: s.code.toUpperCase(),
           name: str(s.name, 40) || s.code.toUpperCase(),
-          color: color(s.color, '#888888'),
+          color: ICON_COLORS[String(s.color).toLowerCase()] || color(s.color, '#888888'),
           start: time(s.start, '00:00'),
           end: time(s.end, '00:00'),
           weekendStart: time(s.weekendStart, ''),
@@ -185,6 +188,7 @@ export function normalize(raw) {
       showNamedays: s.showNamedays !== false,
       showRoster: s.showRoster !== false,
       showSchool: !!s.showSchool,
+      appIcon: s.appIcon === 'white' ? 'white' : 'clear',
       theme: /^(skiftplan|skiftplan-natt|system|omarchy:[A-Za-z0-9._-]{1,60})$/.test(s.theme) ? s.theme : 'skiftplan',
       location,
       reminders: s.reminders !== false,

@@ -825,3 +825,18 @@ input[type='url'] { height: 34px; padding: 0 10px; border: 1px solid var(--rule)
 .special.school, .month-specials .school { color: var(--blue); }
 .special.school-free, .month-specials .school-free { color: var(--green); font-weight: 600; }
 .tip-specials .school, .tip-specials .school-free { opacity: 0.85; }
+
+.icon-choice { display: flex; gap: 12px; margin-top: 10px; }
+.icon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font-size: 13.5px; }
+.icon-preview {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  /* checkerboard so transparency is visible */
+  background: repeating-conic-gradient(var(--rule-soft) 0 25%, var(--sheet) 0 50%) 0 0 / 16px 16px;
+}
+.icon-card.on .icon-preview { outline: 3px solid var(--accent); outline-offset: 1px; }
+.icon-card.on { font-weight: 700; }

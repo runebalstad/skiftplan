@@ -53,3 +53,10 @@ test('an untouched old five-team example is upgraded, a confirmed setup is kept'
   assert.equal(up.friends[0].name, 'Kari');
   assert.equal(normalize({ ...old, configured: true }).teams.length, 5);
 });
+
+test('shift colours follow the icon; earlier defaults are updated, own colours kept', () => {
+  assert.deepEqual(defaultData().shifts.map((s) => s.color), ['#e9e624', '#283989', '#d31b10']);
+  const n = normalize({ configured: true, shifts: [{ code: 'F', color: '#e3be3b' }, { code: 'E', color: '#123456' }] });
+  assert.deepEqual(n.shifts.map((s) => s.color), ['#e9e624', '#123456']);
+  assert.equal(normalize({}).settings.appIcon, 'clear');
+});
