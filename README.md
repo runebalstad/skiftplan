@@ -4,6 +4,26 @@ Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag f
 
 ![Skiftplan: bytt lag og skjul sidepanelene](docs/lag-og-paneler.gif)
 
+## Installere
+
+Alle Linux-pakker finnes for `x86_64` og `arm64` (Raspberry Pi 4/5, ARM-bærbare).
+
+| System | Fil | Kommando |
+|---|---|---|
+| Ubuntu, Debian, Mint, Pop!_OS | `skiftplan_1.0.0_amd64.deb` | `sudo apt install ./skiftplan_1.0.0_amd64.deb` |
+| Fedora, RHEL, Rocky, Alma | `skiftplan-1.0.0.x86_64.rpm` | `sudo dnf install ./skiftplan-1.0.0.x86_64.rpm` |
+| openSUSE | `skiftplan-1.0.0.x86_64.rpm` | `sudo zypper install ./skiftplan-1.0.0.x86_64.rpm` |
+| Arch, Manjaro, EndeavourOS, Omarchy | `skiftplan-1.0.0-x86_64.pkg.tar.zst` | `sudo pacman -U skiftplan-1.0.0-x86_64.pkg.tar.zst` |
+| Arch, bygget fra kilden | `packaging/arch/PKGBUILD` | `cd packaging/arch && makepkg -si` |
+| NixOS / Nix | `flake.nix` | `nix run github:runebalstad/skiftplan` |
+| Andre (Void, Gentoo, Solus …) | `skiftplan-1.0.0-linux-x64.tar.gz` | `tar xf skiftplan-*.tar.gz && ./skiftplan-*/install.sh` |
+| Uten installasjon | `Skiftplan-1.0.0-x86_64.AppImage` | `chmod +x Skiftplan-*.AppImage && ./Skiftplan-*.AppImage` |
+| Windows | `Skiftplan-1.0.0-oppsett.exe` | Dobbeltklikk. Eller `Skiftplan-1.0.0-portable.exe` uten installasjon. |
+
+- AppImage trenger FUSE 2 (`fuse2` på Arch, `libfuse2t64` på Ubuntu 24.04), eller kjør med `APPIMAGE_EXTRACT_AND_RUN=1`.
+- `tar.gz` installerer til `~/.local` uten root. Avinstaller med `./install.sh --remove`.
+- Windows-filene er ikke signert, så SmartScreen spør første gang.
+
 ## Last ned
 
 | Plattform | Hvor |
@@ -42,26 +62,6 @@ Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag f
   <img src="docs/tema.gif" width="66%" alt="Tema">
   <img src="docs/telefon.gif" width="24%" alt="Skiftplan på telefon">
 </p>
-
-## Installere
-
-Alle Linux-pakker finnes for `x86_64` og `arm64` (Raspberry Pi 4/5, ARM-bærbare).
-
-| System | Fil | Kommando |
-|---|---|---|
-| Ubuntu, Debian, Mint, Pop!_OS | `skiftplan_1.0.0_amd64.deb` | `sudo apt install ./skiftplan_1.0.0_amd64.deb` |
-| Fedora, RHEL, Rocky, Alma | `skiftplan-1.0.0.x86_64.rpm` | `sudo dnf install ./skiftplan-1.0.0.x86_64.rpm` |
-| openSUSE | `skiftplan-1.0.0.x86_64.rpm` | `sudo zypper install ./skiftplan-1.0.0.x86_64.rpm` |
-| Arch, Manjaro, EndeavourOS, Omarchy | `skiftplan-1.0.0-x86_64.pkg.tar.zst` | `sudo pacman -U skiftplan-1.0.0-x86_64.pkg.tar.zst` |
-| Arch, bygget fra kilden | `packaging/arch/PKGBUILD` | `cd packaging/arch && makepkg -si` |
-| NixOS / Nix | `flake.nix` | `nix run github:runebalstad/skiftplan` |
-| Andre (Void, Gentoo, Solus …) | `skiftplan-1.0.0-linux-x64.tar.gz` | `tar xf skiftplan-*.tar.gz && ./skiftplan-*/install.sh` |
-| Uten installasjon | `Skiftplan-1.0.0-x86_64.AppImage` | `chmod +x Skiftplan-*.AppImage && ./Skiftplan-*.AppImage` |
-| Windows | `Skiftplan-1.0.0-oppsett.exe` | Dobbeltklikk. Eller `Skiftplan-1.0.0-portable.exe` uten installasjon. |
-
-- AppImage trenger FUSE 2 (`fuse2` på Arch, `libfuse2t64` på Ubuntu 24.04), eller kjør med `APPIMAGE_EXTRACT_AND_RUN=1`.
-- `tar.gz` installerer til `~/.local` uten root. Avinstaller med `./install.sh --remove`.
-- Windows-filene er ikke signert, så SmartScreen spør første gang.
 
 ## Bruk
 
