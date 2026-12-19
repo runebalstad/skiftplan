@@ -1,7 +1,7 @@
 # Google Play Console – svar på skjemaene
 
 ## Appinnhold → Personvernerklæring
-URL til publisert `store/personvern/index.html`.
+https://runeball.no/skiftplan/personvern/
 
 ## Appinnhold → Apptilgang
 «Alle funksjoner er tilgjengelige uten spesiell tilgang» (ingen innlogging).
@@ -44,7 +44,7 @@ COVID-19-sporing: Nei. Datingapp: Nei.
 - INTERNET: værvarsel, stedssøk og kalenderabonnement.
 
 ## Lansering
-1. Intern testing (valgfritt, raskt) → last opp `skiftplan-1.0.0-buer.aab`.
+1. Intern testing (valgfritt, raskt) → last opp `skiftplan-1.0.0-arcs.aab`.
 2. Lukket testing: minst 12 testere som er påmeldt sammenhengende i 14 dager
    (krav for nye personlige kontoer). Legg til e-postene deres i en testerliste og del lenken.
 3. Søk om produksjonstilgang i Play Console etter 14 dager, svar på spørsmålene om testingen.

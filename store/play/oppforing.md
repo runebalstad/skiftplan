@@ -40,6 +40,6 @@ Produktivitet  (alternativ: Verktøy)
 skiftplan, turnus, vaktplan, skiftarbeid, 6-skift, 5-skift, vaktkalender
 
 ## Kontakt
-E-post: (din e-postadresse, vises offentlig i butikken)
+E-post: admin@runeball.no
 Nettsted: https://runeball.no (valgfritt)
-Personvernerklæring: (URL der store/personvern/index.html publiseres)
+Personvernerklæring: https://runeball.no/skiftplan/personvern/
