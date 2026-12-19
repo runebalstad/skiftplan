@@ -160,8 +160,8 @@
       ],
       "showNameOnTiles": false,
       "artifactName": "${productName}-${version}-store.${ext}",
-      "identityName": "PARTNER_CENTER_IDENTITY_NAME",
-      "publisher": "CN=PARTNER_CENTER_PUBLISHER",
+      "identityName": "runeball.Skiftplan",
+      "publisher": "CN=C0415119-3A48-485D-BE81-7752104A1E2C",
       "publisherDisplayName": "runeball"
     }
   },

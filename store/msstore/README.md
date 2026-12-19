@@ -9,15 +9,9 @@ Microsoft-konto. Registreringen er gratis. ID-sjekken gjøres med legitimasjon o
 ## 2. Reserver navnet (**Du**)
 Partner Center → **Apps and games** → **New product** → **MSIX or PWA app** → navn **Skiftplan**.
 
-## 3. Hent identiteten og legg den i GitHub
-Partner Center → appen → **Product management → Product identity**. Kopier tre verdier inn som
-**variabler** i GitHub-repoet (Settings → Secrets and variables → Actions → Variables):
-
-| Partner Center | GitHub-variabel |
-|---|---|
-| Package/Identity/Name | `MSSTORE_IDENTITY_NAME` |
-| Package/Identity/Publisher (med `CN=`) | `MSSTORE_PUBLISHER` |
-| Package/Properties/PublisherDisplayName | `MSSTORE_PUBLISHER_NAME` |
+## 3. Identiteten
+Ligger allerede i `package.json` (`build.appx`): `runeball.Skiftplan`, publisher
+`CN=C0415119-3A48-485D-BE81-7752104A1E2C`, visningsnavn `runeball`, Store-ID `9MXGK0R99D6L`.
 
 ## 4. Bygg pakken
 GitHub → **Actions** → **Microsoft Store-pakke** → **Run workflow**. Etter noen minutter ligger

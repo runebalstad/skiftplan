@@ -1,8 +1,6 @@
 # Builds the Microsoft Store package (MSIX/AppX) on Windows. Run it by hand from
-# the Actions tab. The identity values come from Partner Center
-# (Product management → Product identity) and are stored as repository variables:
-#   MSSTORE_IDENTITY_NAME, MSSTORE_PUBLISHER (with "CN="), MSSTORE_PUBLISHER_NAME
-# The Store signs the package itself, so no certificate is needed.
+# the Actions tab. The identity (package.json → build.appx) comes from Partner Center,
+# Product management → Product identity. The Store signs the package itself.
 name: Microsoft Store-pakke
 
 on:
@@ -23,11 +21,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Bygg MSIX
         shell: bash
-        run: >
-          npx electron-builder --win appx --publish never
-          -c.appx.identityName="${{ vars.MSSTORE_IDENTITY_NAME }}"
-          -c.appx.publisher="${{ vars.MSSTORE_PUBLISHER }}"
-          -c.appx.publisherDisplayName="${{ vars.MSSTORE_PUBLISHER_NAME }}"
+        run: npx electron-builder --win appx --x64 --publish never
       - uses: actions/upload-artifact@v7
         with:
           name: skiftplan-store-appx
