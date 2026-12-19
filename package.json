@@ -107,14 +107,14 @@
     "rpm": {
       "artifactName": "${name}-${version}.${arch}.${ext}",
       "depends": [
-        "gtk3",
-        "libnotify",
-        "nss",
-        "libXScrnSaver",
-        "libXtst",
+        "(gtk3 or libgtk-3-0)",
+        "(libnotify or libnotify4)",
+        "(nss or mozilla-nss)",
+        "(libXScrnSaver or libXss1)",
+        "(libXtst or libXtst6)",
         "xdg-utils",
         "at-spi2-core",
-        "libuuid",
+        "(libuuid or libuuid1)",
         "(alsa-lib or libasound2)",
         "(mesa-libgbm or libgbm1)"
       ]
