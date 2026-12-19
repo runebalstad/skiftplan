@@ -1,6 +1,6 @@
 # Skiftplan
 
-Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag for dag eller hele året, og varsler deg før vakten starter. For Linux, Windows og Android.
+Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag for dag eller hele året, og varsler deg før vakten starter. For Linux, Windows, Android og iPhone.
 
 ![Skiftplan: bytt lag og skjul sidepanelene](docs/lag-og-paneler.gif)
 
@@ -18,19 +18,27 @@ Alle Linux-pakker finnes for `x86_64` og `arm64` (Raspberry Pi 4/5, ARM-bærbare
 | NixOS / Nix | `flake.nix` | `nix run github:runebalstad/skiftplan` |
 | Andre (Void, Gentoo, Solus …) | `skiftplan-1.0.0-linux-x64.tar.gz` | `tar xf skiftplan-*.tar.gz && ./skiftplan-*/install.sh` |
 | Uten installasjon | `Skiftplan-1.0.0-x86_64.AppImage` | `chmod +x Skiftplan-*.AppImage && ./Skiftplan-*.AppImage` |
+| Flatpak (alle Linux) | `skiftplan-1.0.0.flatpak` | `flatpak install --user skiftplan-1.0.0.flatpak` |
 | Windows | `Skiftplan-1.0.0-oppsett.exe` | Dobbeltklikk. Eller `Skiftplan-1.0.0-portable.exe` uten installasjon. |
+| Android | `skiftplan-1.0.0-android.apk` | Åpne filen på telefonen og tillat installasjon fra filbehandleren. |
+| iPhone, nettapp | [skiftplan.runeball.no/app](https://skiftplan.runeball.no/app/) | I Safari: Del → «Legg til på Hjem-skjerm». |
+| iPhone, egen app | `Skiftplan-1.0.0-ios-usignert.ipa` | Med [SideStore](https://sidestore.io) eller [AltStore](https://altstore.io) og egen Apple-ID. |
 
 - AppImage trenger FUSE 2 (`fuse2` på Arch, `libfuse2t64` på Ubuntu 24.04), eller kjør med `APPIMAGE_EXTRACT_AND_RUN=1`.
 - `tar.gz` installerer til `~/.local` uten root. Avinstaller med `./install.sh --remove`.
-- Windows-filene er ikke signert, så SmartScreen spør første gang.
+- Windows-filene er ikke signert, så SmartScreen spør første gang. Microsoft Store-versjonen er signert av Microsoft.
+- Flatpak-filen henter Electron-grunnlaget fra Flathub første gang (`flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`).
+- iPhone-nettappen fungerer uten nett, men kan ikke sende varsler før vakt; eksporter vaktene som `.ics` til Kalender-appen i stedet.
+- Sidelastet iPhone-app med gratis Apple-ID må fornyes hver 7. dag (SideStore/AltStore gjør det selv).
 
 ## Last ned
 
 | Plattform | Hvor |
 |---|---|
-| **Linux og Windows** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest) |
+| **Linux** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Flathub er på vei. |
+| **Windows** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Microsoft Store er på vei. |
 | **Android** | APK under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Google Play og F-Droid er på vei. |
-| **iPhone** | Ingen app ennå (krever Mac og Apple-utviklerkonto). Eksporter vaktene som `.ics` for å få dem i Kalender-appen. |
+| **iPhone** | Nettapp på [skiftplan.runeball.no/app](https://skiftplan.runeball.no/app/), eller `.ipa` under [Releases](https://github.com/runebalstad/skiftplan/releases/latest) for sidelasting. |
 
 ## Hva den gjør
 
@@ -86,7 +94,7 @@ Sidepanelene skjules med knappene ytterst til venstre og høyre i topplinjen.
 
 ## Personvern
 
-Skiftplan sender ingenting til utvikleren. Appen kontakter bare værtjenesten, stedssøket og kalenderadressene du selv legger inn, og henter navnedagslista første gang. Se [personvernerklæringen](https://skiftplan.runeball.no/personvern/).
+Skiftplan sender ingenting til utvikleren. Appen kontakter bare værtjenesten, stedssøket og kalenderadressene du selv legger inn, og henter navnedagslista første gang. I nettappen hentes kalendere som ikke tillater det fra nettleseren via en videresender på skiftplan.runeball.no, som verken lagrer eller logger noe. Se [personvernerklæringen](https://skiftplan.runeball.no/personvern/).
 
 ## Utvikling
 
@@ -112,6 +120,18 @@ cd mobile && npm install
 npm run android   # APK i mobile/android/app/build/outputs/apk/debug/ (krever JDK 21 og Android SDK)
 npm run ios       # åpner Xcode (krever Mac)
 ```
+
+Nettappen (PWA) bygges med `node mobile/build-www.mjs --web <mappe>`. Kalender-videresenderen for nettappen ligger i `tools/web/`.
+
+Pakker til butikkene:
+
+| Butikk | Hvordan |
+|---|---|
+| Google Play | Signert `.aab`, se `store/play/README.md` |
+| Microsoft Store | GitHub Actions-jobben **Microsoft Store-pakke** bygger MSIX på Windows, se `store/msstore/README.md` |
+| Flathub | Flatpak-oppskrift i `packaging/flatpak/` (bygges fra kildekoden uten nett) |
+| F-Droid | Utkast i `packaging/fdroid/` og butikktekst i `fastlane/` |
+| iPhone (sidelasting) | GitHub Actions-jobben **iPhone-app (usignert IPA)** bygger på macOS |
 
 Ikoner lages med `python3 tools/icons/make-icons.py`. Bidrag er velkomne, se [CONTRIBUTING.md](CONTRIBUTING.md).
 
