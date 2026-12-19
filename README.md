@@ -6,7 +6,7 @@ Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag f
 
 ## Last ned
 
-| | |
+| Plattform | Hvor |
 |---|---|
 | **Linux og Windows** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest) |
 | **Android** | APK under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Google Play og F-Droid er på vei. |
@@ -27,10 +27,10 @@ Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag f
 
 ## Bilder
 
-| | |
+| Måned | År |
 |---|---|
 | ![Månedsvisning](docs/skiftplan-desktop.png) | ![Årsvisning](docs/skiftplan-ar.png) |
-| **Måned:** vaktene som sammenhengende striper, hvilket lag som går hva hver dag, røde dager, merknader og kalenderhendelser. | **År:** hele året på én side, med vaktene i farger. |
+| Vaktene som sammenhengende striper, hvilket lag som går hva hver dag, røde dager, merknader og kalenderhendelser. | Hele året på én side, med vaktene i farger. |
 | ![Turnus](docs/skiftplan-turnus.png) | ![Varsler](docs/skiftplan-varsler.png) |
 | **Turnus:** ferdig 6-skift og 5-skift, eller skriv din egen rotasjon med forhåndsvisning. | **Varsler:** varsel før vakt, og vaktene som kalenderfil til telefonen. |
 | ![Kalendere](docs/skiftplan-kalendere.png) | ![Værvarsel](docs/skiftplan-vaer.png) |
@@ -65,7 +65,7 @@ Alle Linux-pakker finnes for `x86_64` og `arm64` (Raspberry Pi 4/5, ARM-bærbare
 
 ## Bruk
 
-| Tast | |
+| Tast | Hva den gjør |
 |---|---|
 | PageUp / PageDown | Forrige / neste måned eller år |
 | T eller Home | I dag |
