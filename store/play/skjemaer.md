@@ -1,7 +1,7 @@
 # Google Play Console – svar på skjemaene
 
 ## Appinnhold → Personvernerklæring
-https://runeball.no/skiftplan/personvern/
+https://skiftplan.runeball.no/personvern/
 
 ## Appinnhold → Apptilgang
 «Alle funksjoner er tilgjengelige uten spesiell tilgang» (ingen innlogging).

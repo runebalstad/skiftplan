@@ -13,7 +13,7 @@ Alt i denne mappen er klart til å lastes opp. Det som bare du kan gjøre er mer
 | `grafikk/1-maned.png` … `4-natt.png` | Telefonskjermbilder (1080×2340) |
 | `oppforing.md` | Navn, kort og full beskrivelse, kategori |
 | `skjemaer.md` | Svar på Datasikkerhet, innholdsvurdering, målgruppe, annonser m.m. |
-| `site/public/skiftplan/personvern/` | Personvernerklæringen, publisert på https://runeball.no/skiftplan/personvern/ |
+| `site/public/skiftplan/personvern/` | Personvernerklæringen, publisert på https://skiftplan.runeball.no/personvern/ |
 
 Opplastingsnøkkelen ligger i `~/.config/skiftplan-signing/` (bare lesbar for deg).
 **Ta sikkerhetskopi av den mappen** (for eksempel på en minnepinne eller i passordbehandleren).
@@ -24,8 +24,14 @@ Med Play App Signing kan nøkkelen erstattes via Google-støtte hvis den forsvin
 2. Fullfør identitetsbekreftelsen (legitimasjon og telefon). Det kan ta noen dager.
 
 ## 2. Personvernerklæringen
-Ligger på https://runeball.no/skiftplan/personvern/ (Worker `skiftplan-site`, mappen `site/`).
-Endringer publiseres med `cd site && npx wrangler@4.176.0 deploy`.
+Ligger på https://skiftplan.runeball.no/personvern/ (Hetzner-serveren «ballnett», Caddy, `/var/www/skiftplan`,
+DNS-oppføringen `skiftplan` i Cloudflare er «DNS only» slik at Cloudflare Access ikke står foran).
+Endringer publiseres med:
+
+```sh
+tar -C site/public/skiftplan -czf - . | ssh -i ~/.ssh/id_ed25519_skiftplan_deploy ai@91.98.155.90 \
+  'sudo -S rm -rf /var/www/skiftplan.new && sudo -S mkdir -p /var/www/skiftplan.new && sudo -S tar -C /var/www/skiftplan.new -xzf - && sudo -S rsync -a --delete /var/www/skiftplan.new/ /var/www/skiftplan/'
+```
 
 ## 3. Opprett appen
 Play Console → Opprett app: navn **Skiftplan**, standardspråk **norsk (bokmål)**, **App**, **Gratis**.

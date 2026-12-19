@@ -42,4 +42,4 @@ skiftplan, turnus, vaktplan, skiftarbeid, 6-skift, 5-skift, vaktkalender
 ## Kontakt
 E-post: admin@runeball.no
 Nettsted: https://runeball.no (valgfritt)
-Personvernerklæring: https://runeball.no/skiftplan/personvern/
+Personvernerklæring: https://skiftplan.runeball.no/personvern/

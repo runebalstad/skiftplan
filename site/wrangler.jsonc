@@ -1,5 +1,6 @@
 {
-  // Public pages for Skiftplan on runeball.no (privacy policy for Google Play).
+  // Skiftplan pages on runeball.no/skiftplan. Behind Cloudflare Access ("All Workers") unless a
+  // bypass is added; the public copy runs on skiftplan.runeball.no (Hetzner, Caddy).
   // Deploy: cd site && npx wrangler@4.176.0 deploy
   "name": "skiftplan-site",
   "main": "worker.js",
