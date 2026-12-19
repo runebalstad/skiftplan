@@ -7,6 +7,25 @@ import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
 
 const USER_AGENT = 'Skiftplan/1.0 (mobile shift calendar)';
+// In a browser (the web app on skiftplan.runeball.no) there is no native file
+// sharing or scheduled notifications, and calendars without CORS go through a
+// small relay on the same server.
+const WEB = Capacitor.getPlatform() === 'web';
+const CAL_RELAY = '/kalender?url=';
+
+/** Browser download of a text or base64 file. */
+function download(name, data, base64 = false) {
+  const blob = base64
+    ? new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'application/octet-stream' })
+    : new Blob([data], { type: 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  return name;
+}
 const DATA = 'skiftplan.json';
 const calPath = (id) => {
   if (!/^[a-z0-9]{4,40}$/.test(String(id))) throw new Error('Ugyldig kalender.');
@@ -28,6 +47,7 @@ function writeText(path, data) {
 
 /** Writes a file to the cache and opens the share sheet (save to Files, Drive, mail …). */
 async function shareFile(name, data, encoding = Encoding.UTF8) {
+  if (WEB) return download(name, data, encoding === undefined);
   const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding });
   await Share.share({ title: name, files: [uri] });
   return name;
@@ -63,6 +83,15 @@ function checkIcs(text) {
   return text;
 }
 
+async function finishCal(id, res) {
+  if (res.status === 401 || res.status === 403) throw new Error('Kalenderen er ikke delt. Bruk den hemmelige eller offentlige iCal-adressen.');
+  if (res.status === 404) throw new Error('Fant ikke kalenderen på adressen.');
+  if (!res.ok) throw new Error(`Serveren svarte ${res.status}.`);
+  const text = checkIcs(await res.text());
+  await writeText(calPath(id), text);
+  return text;
+}
+
 let notifyReady = null;
 async function ensureNotifyPermission() {
   if (!notifyReady) {
@@ -76,7 +105,8 @@ async function ensureNotifyPermission() {
 }
 
 window.skiftplan = {
-  platform: Capacitor.getPlatform(), // 'android' | 'ios'
+  platform: Capacitor.getPlatform(), // 'android' | 'ios' | 'web'
+  web: WEB,
   mobile: true,
 
   async load() {
@@ -119,13 +149,15 @@ window.skiftplan = {
   applyWallpaper: async () => ({ ok: false, file: '' }),
 
   async calFetch(id, url) {
-    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'text/calendar, */*' } });
-    if (res.status === 401 || res.status === 403) throw new Error('Kalenderen er ikke delt. Bruk den hemmelige eller offentlige iCal-adressen.');
-    if (res.status === 404) throw new Error('Fant ikke kalenderen på adressen.');
-    if (!res.ok) throw new Error(`Serveren svarte ${res.status}.`);
-    const text = checkIcs(await res.text());
-    await writeText(calPath(id), text);
-    return text;
+    let res;
+    try {
+      res = await fetch(url, { headers: { Accept: 'text/calendar, */*' } });
+    } catch (err) {
+      if (!WEB) throw err;
+      // Blocked by the browser (no CORS): fetch through the relay instead.
+      res = await fetch(CAL_RELAY + encodeURIComponent(url));
+    }
+    return finishCal(id, res);
   },
   async calImport() {
     const f = await pickFile('.ics,text/calendar');
@@ -157,6 +189,7 @@ window.skiftplan = {
    * background, so the OS holds the reminders (iOS keeps at most 64).
    */
   async setReminders(list) {
+    if (WEB) return { scheduled: 0, web: true }; // browsers cannot schedule notifications for later
     const pending = await LocalNotifications.getPending();
     if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
     if (!list.length) return { scheduled: 0 };
@@ -171,6 +204,12 @@ window.skiftplan = {
     return { scheduled: items.length };
   },
   async testReminder() {
+    if (WEB) {
+      if (!('Notification' in window)) return false;
+      if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return false;
+      new Notification('Skiftplan', { body: 'Varsler fungerer.', icon: 'icons/clear-256.png' });
+      return true;
+    }
     if (!(await ensureNotifyPermission())) return false;
     await LocalNotifications.schedule({ notifications: [{ id: 1, title: 'Skiftplan', body: 'Varsler fungerer.', schedule: { at: new Date(Date.now() + 3000) } }] });
     return true;

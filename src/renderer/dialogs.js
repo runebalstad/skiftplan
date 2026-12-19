@@ -290,7 +290,9 @@ function alertsTab(draft, rerender) {
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.reminders, onchange: set('reminders') }),
       `Varsle før vakt${team ? ` (${team.name})` : ''}`),
     h('div', { class: 'inline narrow' }, field('Hvor lenge før', minutes)),
-    mobile
+    window.skiftplan.web
+      ? h('p', { class: 'help warn' }, 'Nettappen kan ikke sende varsler før vakt. Eksporter vaktene til telefonens kalender under, så varsler den deg i stedet.')
+      : mobile
       ? h('p', { class: 'help' }, 'Telefonen sender varselet selv om appen er lukket. Åpne appen innimellom, så legges de neste ukene inn på nytt.')
       : [
           h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.background, onchange: set('background') }),
