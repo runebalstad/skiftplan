@@ -38,7 +38,8 @@
       ],
       "category": "Office",
       "icon": "build/icon.png",
-      "artifactName": "${productName}-${version}-${arch}.${ext}"
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "syncDesktopName": true
     },
     "win": {
       "target": [
@@ -55,5 +56,6 @@
     "portable": {
       "artifactName": "${productName}-${version}-portable.${ext}"
     }
-  }
+  },
+  "desktopName": "skiftplan.desktop"
 }
