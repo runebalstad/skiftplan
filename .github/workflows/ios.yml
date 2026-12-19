@@ -1,0 +1,40 @@
+# Builds an unsigned iPhone app (.ipa) for sideloading with SideStore or AltStore,
+# which re-sign it with the user's own Apple ID. Run it by hand from the Actions tab.
+name: iPhone-app (usignert IPA)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Bygg nettdelen og synk til Xcode-prosjektet
+        working-directory: mobile
+        run: |
+          npm ci
+          node build-www.mjs
+          npx cap sync ios
+      - name: Bygg appen uten signering
+        run: |
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
+      - name: Pakk som .ipa
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "Skiftplan-$VERSION-ios-usignert.ipa" Payload
+          ls -la *.ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skiftplan-ios-ipa
+          path: "*.ipa"
