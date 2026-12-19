@@ -110,9 +110,3 @@ Ikoner lages med `python3 tools/icons/make-icons.py`. Bidrag er velkomne, se [CO
 - Stedssøk: [OpenStreetMap Nominatim](https://nominatim.org/)
 - Navnedager: hentes fra [webapi.no](https://webapi.no/) når appen tas i bruk
 - Skrift: [Barlow](https://github.com/jpt/barlow) (SIL Open Font License)
-
----
-
-### In English
-
-Skiftplan is a shift calendar for shift workers: rotations (6-shift and 5-shift presets or your own), which team works when, reminders before each shift, iCal subscriptions, Norwegian holidays and name days, weather, printing and themes. Linux, Windows and Android; the interface is in Norwegian. Downloads are under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). MIT licensed.
