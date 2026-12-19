@@ -2,12 +2,7 @@
 
 Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag for dag eller hele året, og varsler deg før vakten starter. For Linux, Windows og Android.
 
-![Skiftplan på PC](docs/skiftplan-desktop.png)
-
-<p>
-  <img src="docs/skiftplan-desktop-natt.png" width="62%" alt="Mørkt tema">
-  <img src="docs/skiftplan-telefon.png" width="24%" alt="Skiftplan på telefon">
-</p>
+![Skiftplan: bytt lag og skjul sidepanelene](docs/lag-og-paneler.gif)
 
 ## Last ned
 
@@ -29,6 +24,24 @@ Skiftkalender for deg som går skift. Viser hvilket skift laget ditt går, dag f
 - **Utskrift og PDF** av måned eller hele året, og **bakgrunnsbilde** med vaktene dine.
 - **Tema:** lyst, mørkt og alle installerte Omarchy-tema, med «Følg Omarchy».
 - Ingen innlogging, ingen reklame, ingen sporing. Alt lagres på din egen maskin eller telefon.
+
+## Bilder
+
+| | |
+|---|---|
+| ![Månedsvisning](docs/skiftplan-desktop.png) | ![Årsvisning](docs/skiftplan-ar.png) |
+| **Måned:** vaktene som sammenhengende striper, hvilket lag som går hva hver dag, røde dager, merknader og kalenderhendelser. | **År:** hele året på én side, med vaktene i farger. |
+| ![Turnus](docs/skiftplan-turnus.png) | ![Varsler](docs/skiftplan-varsler.png) |
+| **Turnus:** ferdig 6-skift og 5-skift, eller skriv din egen rotasjon med forhåndsvisning. | **Varsler:** varsel før vakt, og vaktene som kalenderfil til telefonen. |
+| ![Kalendere](docs/skiftplan-kalendere.png) | ![Værvarsel](docs/skiftplan-vaer.png) |
+| **Kalendere:** abonner på Google, Outlook, iCloud og andre. | **Vær:** neste døgn og langtidsvarsel fra Meteorologisk institutt. |
+| ![Bakgrunnsbilde](docs/skiftplan-bakgrunn.png) | ![Mørkt tema](docs/skiftplan-desktop-natt.png) |
+| **Bakgrunnsbilde:** lag et skrivebords- eller låseskjermbilde med vaktene dine. | **Mørkt tema** og alle installerte Omarchy-tema. |
+
+<p align="center">
+  <img src="docs/tema.gif" width="66%" alt="Tema">
+  <img src="docs/telefon.gif" width="24%" alt="Skiftplan på telefon">
+</p>
 
 ## Installere
 
