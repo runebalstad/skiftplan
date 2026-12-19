@@ -840,3 +840,21 @@ input[type='url'] { height: 34px; padding: 0 10px; border: 1px solid var(--rule)
 }
 .icon-card.on .icon-preview { outline: 3px solid var(--accent); outline-offset: 1px; }
 .icon-card.on { font-weight: 700; }
+
+/* ---- Collapsible side panels ------------------------------------------------ */
+
+.panel-toggle.off { color: var(--ink-2); }
+body.hide-left .side.left, body.hide-right .side.right { display: none; }
+body.hide-left { grid-template-columns: 0 minmax(0, 1fr) 264px; }
+body.hide-right { grid-template-columns: 272px minmax(0, 1fr) 0; }
+body.hide-left.hide-right { grid-template-columns: 0 minmax(0, 1fr) 0; }
+body.hide-left main { margin-left: 14px; }
+body.hide-right main { margin-right: 14px; }
+@media (max-width: 1180px) {
+  body.hide-left { grid-template-columns: 0 minmax(0, 1fr) 220px; }
+  body.hide-right { grid-template-columns: 228px minmax(0, 1fr) 0; }
+  body.hide-left.hide-right { grid-template-columns: 0 minmax(0, 1fr) 0; }
+}
+
+/* Full cells fade out instead of cutting a line in half. */
+.cell-body { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); }

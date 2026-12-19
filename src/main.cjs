@@ -128,6 +128,11 @@ function createWindow() {
     });
   }
 
+  win.on('enter-full-screen', () => win.webContents.send('app:fullscreen-changed', true));
+  win.on('leave-full-screen', () => win.webContents.send('app:fullscreen-changed', false));
+  // No pinch/visual zoom: size is handled by Ctrl+Plus/Minus.
+  win.webContents.on('did-finish-load', () => win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}));
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -514,6 +519,18 @@ ipcMain.handle('app:icon', (_e, variant) => {
       }
     }
   }
+});
+
+// Size (Ctrl+Plus/Minus): Chromium's zoom keeps text sharp at any factor.
+ipcMain.handle('app:zoom', (_e, factor) => {
+  const f = Number(factor);
+  if (win && f >= 0.5 && f <= 3) win.webContents.setZoomFactor(f);
+});
+
+ipcMain.handle('app:fullscreen', () => {
+  if (!win) return false;
+  win.setFullScreen(!win.isFullScreen());
+  return win.isFullScreen();
 });
 
 ipcMain.handle('app:background', (_e, on) => {

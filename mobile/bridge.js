@@ -164,5 +164,9 @@ window.skiftplan = {
   },
   exportShifts: (text, name) => shareFile(name, text),
   setBackground: async () => {},
+  // Phones: scale the whole page; the WebView keeps text sharp.
+  setZoom: async (f) => { document.documentElement.style.zoom = String(f); },
+  toggleFullscreen: async () => false,
+  onFullscreen: () => {},
   setAutostart: async () => {},
 };

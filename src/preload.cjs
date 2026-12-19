@@ -33,5 +33,8 @@ contextBridge.exposeInMainWorld('skiftplan', {
   setBackground: call('app:background'),
   setAutostart: call('app:autostart'),
   setAppIcon: call('app:icon'),
+  setZoom: call('app:zoom'),
+  toggleFullscreen: call('app:fullscreen'),
+  onFullscreen: (fn) => ipcRenderer.on('app:fullscreen-changed', (_e, on) => fn(on)),
   onThemeChanged: (fn) => ipcRenderer.on('themes:changed', () => fn()),
 });

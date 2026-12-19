@@ -3,6 +3,9 @@ import { cleanPattern } from './shifts.js';
 
 export const DATA_VERSION = 1;
 
+/** Size steps for Ctrl+Plus/Minus and Oppsett → Utseende → Størrelse. */
+export const ZOOM_STEPS = [0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+
 /**
  * 6-skift: one 84-day rotation shared by teams A–F,
  * each 14 days apart. Weekdays run three 8-hour shifts (F, E, N); weekends
@@ -77,6 +80,9 @@ export function defaultData() {
       showSchool: false,
       theme: 'skiftplan',
       appIcon: 'clear',
+      hideLeft: false,
+      hideRight: false,
+      zoom: 1,
       location: null,
       reminders: true,
       remindMinutes: 60,
@@ -189,6 +195,9 @@ export function normalize(raw) {
       showRoster: s.showRoster !== false,
       showSchool: !!s.showSchool,
       appIcon: s.appIcon === 'white' ? 'white' : 'clear',
+      hideLeft: !!s.hideLeft,
+      hideRight: !!s.hideRight,
+      zoom: ZOOM_STEPS.includes(s.zoom) ? s.zoom : 1,
       theme: /^(skiftplan|skiftplan-natt|system|omarchy:[A-Za-z0-9._-]{1,60})$/.test(s.theme) ? s.theme : 'skiftplan',
       location,
       reminders: s.reminders !== false,

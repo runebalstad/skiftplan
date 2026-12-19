@@ -9,6 +9,8 @@ import { loadThemes, applyTheme, followSystem } from './theme.js';
 import { loadCalendars, syncDue, openCalendars } from './calendars.js';
 import { openDialog } from './dialogs.js';
 import { upcomingReminders } from '../lib/reminders.js';
+import { ZOOM_STEPS } from '../lib/store.js';
+import { toast } from './ui.js';
 
 let lastReminders = '';
 /** Hands the next shift reminders to the system (timers on desktop, OS alarms on phones). */
@@ -46,8 +48,42 @@ function goToday() {
   render();
 }
 
+let fullscreen = false;
+
+/** Collapsed side panels give the calendar the room. */
+function applyLayout() {
+  const s = state.data.settings;
+  document.body.classList.toggle('hide-left', !!s.hideLeft);
+  document.body.classList.toggle('hide-right', !!s.hideRight);
+}
+
+function togglePanel(key) {
+  state.data.settings[key] = !state.data.settings[key];
+  commit();
+}
+
+function setZoom(f, announce = true) {
+  state.data.settings.zoom = f;
+  window.skiftplan.setZoom(f);
+  if (announce) toast(`Størrelse ${Math.round(f * 100)} %`);
+  commit();
+}
+
+function stepZoom(dir) {
+  const cur = state.data.settings.zoom;
+  const i = ZOOM_STEPS.indexOf(cur);
+  const next = dir === 0 ? 1 : ZOOM_STEPS[Math.max(0, Math.min(ZOOM_STEPS.length - 1, (i < 0 ? 4 : i) + dir))];
+  if (next !== cur || dir === 0) setZoom(next);
+}
+
+async function toggleFullscreen() {
+  fullscreen = await window.skiftplan.toggleFullscreen();
+  renderBar();
+}
+
 function renderBar() {
   const { ui, data } = state;
+  const mobile = !!window.skiftplan.mobile;
   const c = ui.cursor;
   const title = ui.view === 'year' ? String(c.getFullYear()) : ui.view === 'weather' ? 'Vær' : `${capitalize(MONTHS[c.getMonth()])} ${c.getFullYear()}`;
   const seg = (view, label) =>
@@ -55,6 +91,7 @@ function renderBar() {
 
   clear(
     $('bar'),
+    mobile ? null : iconButton(icons.panelLeft, data.settings.hideLeft ? 'Vis venstre panel' : 'Skjul venstre panel', () => togglePanel('hideLeft'), { class: `panel-toggle ${data.settings.hideLeft ? 'off' : ''}` }),
     h('div', { class: 'nav' },
       iconButton(icons.prev, ui.view === 'year' ? 'Forrige år' : 'Forrige måned', () => move(-1), { class: ui.view === 'weather' ? 'hide' : '' }),
       h('h1', null, title),
@@ -73,7 +110,9 @@ function renderBar() {
       iconButton(icons.calendar, 'Kalendere', () => openCalendars(openDialog)),
       window.skiftplan.mobile ? null : iconButton(icons.print, 'Skriv ut (Ctrl+P)', openPrint),
       iconButton(icons.image, 'Bakgrunnsbilde', openWallpaper),
-      iconButton(icons.settings, 'Oppsett', () => openSettings())),
+      iconButton(icons.settings, 'Oppsett', () => openSettings()),
+      mobile ? null : iconButton(fullscreen ? icons.fullscreenExit : icons.fullscreen, fullscreen ? 'Avslutt fullskjerm (F11)' : 'Fullskjerm (F11)', toggleFullscreen),
+      mobile ? null : iconButton(icons.panelRight, data.settings.hideRight ? 'Vis høyre panel' : 'Skjul høyre panel', () => togglePanel('hideRight'), { class: `panel-toggle ${data.settings.hideRight ? 'off' : ''}` })),
   );
 }
 
@@ -103,6 +142,7 @@ function renderMain() {
 function renderAll() {
   hideTip();
   applyTheme();
+  applyLayout();
   renderBar();
   renderMain();
   renderLeft($('left'));
@@ -159,6 +199,13 @@ function wireCalendar() {
 
 function wireKeys() {
   document.addEventListener('keydown', (e) => {
+    // Size and fullscreen work everywhere, also with a dialog open.
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { e.preventDefault(); return stepZoom(1); }
+      if (e.key === '-' || e.code === 'NumpadSubtract') { e.preventDefault(); return stepZoom(-1); }
+      if (e.key === '0' || e.code === 'Numpad0') { e.preventDefault(); return stepZoom(0); }
+    }
+    if (e.key === 'F11' && !window.skiftplan.mobile) { e.preventDefault(); return toggleFullscreen(); }
     if (document.querySelector('dialog[open]')) return;
     const typing = e.target instanceof Element && e.target.closest('input, textarea, select');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
@@ -205,6 +252,13 @@ async function start() {
   onChange(renderAll);
   wireCalendar();
   wireKeys();
+  window.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    stepZoom(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  window.skiftplan.onFullscreen((on) => { fullscreen = on; renderBar(); });
+  if (state.data.settings.zoom !== 1) window.skiftplan.setZoom(state.data.settings.zoom);
 
   document.addEventListener('show-view', (e) => setView(e.detail));
   document.addEventListener('open-settings', (e) => openSettings(e.detail));

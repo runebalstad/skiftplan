@@ -1,6 +1,6 @@
 import { h, clear, icons, iconButton, toast, inkOn } from './ui.js';
 import { state, commit, replaceData } from './state.js';
-import { newId, normalize, PRESETS } from '../lib/store.js';
+import { newId, normalize, PRESETS, ZOOM_STEPS } from '../lib/store.js';
 import { today, toKey, fromKey, addDays, isValidKey, MONTHS, capitalize, formatShort } from '../lib/dates.js';
 import { shiftCodeFor, unknownCodes, cleanPattern } from '../lib/shifts.js';
 import { printYear, printMonths } from './print.js';
@@ -161,7 +161,7 @@ export function openSettings(startTab = 'teams') {
     wide: true,
     body,
     actions: [h('span', { class: 'grow' }), btn('Avbryt', () => close()), btn('Lagre', save, 'primary')],
-    onClose: () => applyTheme(), // undo a previewed theme if not saved
+    onClose: () => { applyTheme(); window.skiftplan.setZoom(state.data.settings.zoom); }, // undo previews if not saved
   });
 }
 
@@ -345,8 +345,15 @@ function lookTab(draft, rerender) {
     'aria-pressed': String(draft.settings.appIcon === id),
     onclick: () => { draft.settings.appIcon = id; rerender(); },
   }, h('span', { class: 'icon-preview' }, h('img', { src: `icons/${id}-64.png`, alt: '' })), h('span', null, label));
+  const size = h('select', {
+    onchange: (e) => {
+      draft.settings.zoom = Number(e.target.value);
+      window.skiftplan.setZoom(draft.settings.zoom); // preview now; kept if saved
+    },
+  }, ZOOM_STEPS.map((z) => h('option', { value: z, selected: draft.settings.zoom === z }, `${Math.round(z * 100)} %${z === 1 ? ' (standard)' : ''}`)));
   return [
     roster,
+    h('div', { class: 'inline narrow' }, field('Størrelse', size, window.skiftplan.mobile ? null : 'Også Ctrl + Pluss / Minus, Ctrl + 0 for standard')),
     window.skiftplan.mobile ? null : [
       h('h3', null, 'Appikon'),
       h('div', { class: 'icon-choice' }, iconCard('clear', 'Gjennomsiktig'), iconCard('white', 'Hvit bakgrunn')),
