@@ -155,8 +155,7 @@
       "displayName": "Skiftplan",
       "backgroundColor": "transparent",
       "languages": [
-        "nb-NO",
-        "en-US"
+        "nb-NO"
       ],
       "showNameOnTiles": false,
       "artifactName": "${productName}-${version}-store.${ext}",
