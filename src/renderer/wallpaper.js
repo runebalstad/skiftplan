@@ -187,7 +187,7 @@ export async function openWallpaper() {
         const file = await window.skiftplan.saveWallpaper(await produce());
         if (file) toast(window.skiftplan.mobile ? 'Bildet er klart. Velg det som låseskjerm i Bilder.' : `Lagret ${file}`);
       } }, window.skiftplan.mobile ? 'Del bildet …' : 'Lagre som PNG …'),
-      window.skiftplan.mobile ? null : h('button', { type: 'button', class: 'btn primary', onclick: async () => {
+      window.skiftplan.mobile || state.sandbox === 'flatpak' ? null : h('button', { type: 'button', class: 'btn primary', onclick: async () => {
         const r = await window.skiftplan.applyWallpaper(await produce());
         if (r.ok) toast('Bakgrunnsbildet er byttet.');
         else toast(`Fant ingen måte å bytte bakgrunn på her. Bildet er lagret i ${r.file}.`, 'error');

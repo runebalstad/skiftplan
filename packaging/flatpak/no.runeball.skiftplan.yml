@@ -1,0 +1,61 @@
+# Flatpak for Flathub. Built from source without network: npm and Electron
+# downloads come from generated-sources.json, made with flatpak-node-generator:
+#   flatpak-node-generator npm package-lock.json -o packaging/flatpak/generated-sources.json
+# Local build and test:
+#   flatpak run --command=flathub-build org.flatpak.Builder --install packaging/flatpak/no.runeball.skiftplan.yml
+#   flatpak run no.runeball.skiftplan
+app-id: no.runeball.skiftplan
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node24
+command: skiftplan
+separate-locales: false
+
+finish-args:
+  # Window: Wayland, with X11 only where Wayland is missing; GPU for smooth drawing
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Weather (api.met.no), place search (Nominatim), name days (webapi.no), the user's own iCal URLs
+  - --share=network
+  # Reminders before each shift
+  - --talk-name=org.freedesktop.Notifications
+  # Optional tray icon when "keep running in the background" is on
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Optional: follow the Omarchy desktop theme (read only)
+  - --filesystem=xdg-config/omarchy/themes:ro
+  - --filesystem=~/.local/state/omarchy:ro
+
+build-options:
+  append-path: /usr/lib/sdk/node24/bin
+
+modules:
+  - name: skiftplan
+    buildsystem: simple
+    build-options:
+      env:
+        XDG_CACHE_HOME: /run/build/skiftplan/flatpak-node/cache
+        npm_config_cache: /run/build/skiftplan/flatpak-node/npm-cache
+        npm_config_offline: 'true'
+    build-commands:
+      - npm ci --offline --ignore-scripts
+      - npx electron-builder --linux --dir --publish never
+      - cp -a dist/linux*-unpacked /app/skiftplan
+      - install -Dm755 run.sh /app/bin/skiftplan
+      - install -Dm644 packaging/flatpak/no.runeball.skiftplan.desktop /app/share/applications/no.runeball.skiftplan.desktop
+      - install -Dm644 packaging/flatpak/no.runeball.skiftplan.metainfo.xml /app/share/metainfo/no.runeball.skiftplan.metainfo.xml
+      - for s in 16 24 32 48 64 128 256 512; do install -Dm644 build/icons/${s}x${s}.png /app/share/icons/hicolor/${s}x${s}/apps/no.runeball.skiftplan.png; done
+    sources:
+      - type: git
+        url: https://github.com/runebalstad/skiftplan.git
+        tag: v1.0.0
+      - generated-sources.json
+      - type: script
+        dest-filename: run.sh
+        commands:
+          - exec zypak-wrapper /app/skiftplan/skiftplan "$@"

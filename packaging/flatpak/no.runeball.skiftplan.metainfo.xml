@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>no.runeball.skiftplan</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Skiftplan</name>
+  <summary>Turnus og varsel før vakt for skiftarbeidere</summary>
+  <summary xml:lang="en">Shift rotation calendar with reminders</summary>
+
+  <developer id="no.runeball">
+    <name>runeball</name>
+  </developer>
+
+  <description>
+    <p>Skiftplan viser hvilket skift laget ditt går, dag for dag eller hele året, og varsler deg før vakten starter.</p>
+    <ul>
+      <li>Ferdig oppsett for 6-skift og 5-skift, eller din egen rotasjon</li>
+      <li>Hver dag viser hvilket lag som går formiddag, ettermiddag og natt</li>
+      <li>Varsel før vakt, fra 10 minutter til 3 timer før</li>
+      <li>Kalenderabonnement (iCal/ICS) fra Google, Outlook, iCloud og andre</li>
+      <li>Røde dager, merkedager, navnedager og valgfri skolerute</li>
+      <li>Venner, merknader, nedtellinger, værvarsel, utskrift og bakgrunnsbilde</li>
+    </ul>
+    <p>Ingen innlogging, ingen reklame og ingen sporing. Alt lagres på din egen maskin.</p>
+  </description>
+
+  <launchable type="desktop-id">no.runeball.skiftplan.desktop</launchable>
+
+  <url type="homepage">https://github.com/runebalstad/skiftplan</url>
+  <url type="bugtracker">https://github.com/runebalstad/skiftplan/issues</url>
+  <url type="vcs-browser">https://github.com/runebalstad/skiftplan</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Månedsvisning med vaktene og hvilket lag som går hver dag</caption>
+      <image>https://raw.githubusercontent.com/runebalstad/skiftplan/v1.0.0/docs/skiftplan-desktop.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Hele året på én side</caption>
+      <image>https://raw.githubusercontent.com/runebalstad/skiftplan/v1.0.0/docs/skiftplan-ar.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Turnus: 6-skift, 5-skift eller egen rotasjon</caption>
+      <image>https://raw.githubusercontent.com/runebalstad/skiftplan/v1.0.0/docs/skiftplan-turnus.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Varsel før vakt</caption>
+      <image>https://raw.githubusercontent.com/runebalstad/skiftplan/v1.0.0/docs/skiftplan-varsler.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Mørkt tema</caption>
+      <image>https://raw.githubusercontent.com/runebalstad/skiftplan/v1.0.0/docs/skiftplan-desktop-natt.png</image>
+    </screenshot>
+  </screenshots>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#E9EDF0</color>
+    <color type="primary" scheme_preference="dark">#1B2836</color>
+  </branding>
+
+  <categories>
+    <category>Office</category>
+    <category>Calendar</category>
+  </categories>
+  <keywords>
+    <keyword>skift</keyword>
+    <keyword>turnus</keyword>
+    <keyword>vakt</keyword>
+    <keyword>kalender</keyword>
+    <keyword>shift</keyword>
+    <keyword>calendar</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1"/>
+
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <releases>
+    <release version="1.0.0" date="2026-12-20">
+      <description>
+        <p>Første offentlige versjon.</p>
+      </description>
+    </release>
+  </releases>
+</component>

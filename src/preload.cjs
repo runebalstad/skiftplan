@@ -6,6 +6,7 @@ const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
 contextBridge.exposeInMainWorld('skiftplan', {
   platform: process.platform,
+  sandbox: call('app:sandbox'),
   load: call('data:load'),
   save: call('data:save'),
   exportData: call('data:export'),

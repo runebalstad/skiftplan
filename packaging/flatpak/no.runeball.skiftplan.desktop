@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Skiftplan
+GenericName=Skiftkalender
+Comment=Se hvilket skift du går
+Exec=skiftplan %U
+Icon=no.runeball.skiftplan
+Terminal=false
+Categories=Office;Calendar;
+Keywords=skift;turnus;vakt;kalender;shift;calendar;
+StartupWMClass=skiftplan

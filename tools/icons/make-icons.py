@@ -88,6 +88,15 @@ for dens, legacy in (('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144),
 
 # iOS requires an opaque 1024 px icon; iOS rounds the corners itself.
 save(white(1024, square=True).convert('RGB'), ROOT / 'mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png')
+# Microsoft Store (MSIX) tiles: electron-builder picks these up from build/appx.
+for name, (w, h) in {'StoreLogo': (50, 50), 'Square44x44Logo': (44, 44), 'Square150x150Logo': (150, 150),
+                     'Wide310x150Logo': (310, 150), 'LargeTile': (310, 310), 'SmallTile': (71, 71)}.items():
+    side = min(w, h)
+    tile = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    tile.alpha_composite(fit(round(side * (0.9 if side < 100 else 0.7)), 0), ((w - round(side * (0.9 if side < 100 else 0.7))) // 2, (h - round(side * (0.9 if side < 100 else 0.7))) // 2))
+    save(tile, ROOT / f'build/appx/{name}.png')
+save(white(300, square=False), ROOT / f'store/msstore/logo-300-{STYLE}.png')
+
 # Splash screens (Android and iOS): the icon centred on the app's light background,
 # regenerated in place at whatever sizes the native projects use.
 for f in list((ROOT / 'mobile/android/app/src/main/res').glob('drawable*/splash.png')) + \

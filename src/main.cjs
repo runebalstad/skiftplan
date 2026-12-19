@@ -7,6 +7,10 @@ const { pathToFileURL } = require('node:url');
 const { execFile } = require('node:child_process');
 
 const ROOT = __dirname; // src/
+// Sandboxed builds behave a little differently: Flatpak (Flathub) and the
+// Microsoft Store (MSIX) each provide their own autostart, and Flatpak cannot
+// change the desktop wallpaper or the host's icon theme.
+const SANDBOX = process.env.FLATPAK_ID ? 'flatpak' : process.windowsStore ? 'store' : '';
 const USER_AGENT = `Skiftplan/${app.getVersion()} (desktop shift calendar)`;
 
 // --- Where data lives -------------------------------------------------------
@@ -304,6 +308,7 @@ function which(cmd) {
 }
 
 async function applyWallpaper(file) {
+  if (SANDBOX === 'flatpak') return false; // the sandbox cannot touch the host's wallpaper
   if (process.platform === 'win32') {
     const script =
       'Add-Type -TypeDefinition \'using System.Runtime.InteropServices; public class W { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d); }\';' +
@@ -526,7 +531,7 @@ ipcMain.handle('app:icon', (_e, variant) => {
   iconVariant = variant === 'white' ? 'white' : 'clear';
   if (win) win.setIcon(nativeImage.createFromPath(ICON()));
   if (tray) tray.setImage(nativeImage.createFromPath(ICON(process.platform === 'win32' ? 32 : 22)));
-  if (process.platform === 'linux') {
+  if (process.platform === 'linux' && !SANDBOX) {
     // A user icon with the app's name takes precedence over the installed one.
     const base = path.join(app.getPath('home'), '.local/share/icons/hicolor');
     for (const s of [16, 24, 32, 48, 64, 128, 256, 512]) {
@@ -559,7 +564,18 @@ ipcMain.handle('app:background', (_e, on) => {
 });
 
 /** Start at login, hidden in the tray. Linux uses an XDG autostart entry. */
+ipcMain.handle('app:sandbox', () => SANDBOX);
+
+/** Flatpak: ask the Background portal to (not) start Skiftplan at login. */
+function portalAutostart(on) {
+  const opts = `{'reason': <'Varsel før vakt'>, 'autostart': <${on ? 'true' : 'false'}>, 'commandline': <['skiftplan', '--hidden']>, 'dbus-activatable': <false>}`;
+  return run('gdbus', ['call', '--session', '--dest', 'org.freedesktop.portal.Desktop', '--object-path', '/org/freedesktop/portal/desktop',
+    '--method', 'org.freedesktop.portal.Background.RequestBackground', '', opts]);
+}
+
 ipcMain.handle('app:autostart', (_e, on) => {
+  if (SANDBOX === 'flatpak') return portalAutostart(!!on);
+  if (SANDBOX === 'store') return; // MSIX apps are started by Windows' own startup settings
   if (process.platform === 'linux') {
     const file = path.join(app.getPath('appData'), 'autostart', 'skiftplan.desktop');
     if (!on) return fs.rmSync(file, { force: true });

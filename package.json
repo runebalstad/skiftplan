@@ -14,7 +14,8 @@
     "test": "node --test test/",
     "dist:linux": "electron-builder --linux && sh packaging/linux/make-tarballs.sh",
     "dist:win": "electron-builder --win",
-    "dist": "npm run dist:linux && npm run dist:win"
+    "dist": "npm run dist:linux && npm run dist:win",
+    "dist:store": "electron-builder --win appx"
   },
   "devDependencies": {
     "@fontsource/barlow": "^5.3.1",
@@ -148,6 +149,20 @@
     },
     "portable": {
       "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "appx": {
+      "applicationId": "Skiftplan",
+      "displayName": "Skiftplan",
+      "backgroundColor": "transparent",
+      "languages": [
+        "nb-NO",
+        "en-US"
+      ],
+      "showNameOnTiles": false,
+      "artifactName": "${productName}-${version}-store.${ext}",
+      "identityName": "PARTNER_CENTER_IDENTITY_NAME",
+      "publisher": "CN=PARTNER_CENTER_PUBLISHER",
+      "publisherDisplayName": "runeball"
     }
   },
   "desktopName": "skiftplan.desktop"

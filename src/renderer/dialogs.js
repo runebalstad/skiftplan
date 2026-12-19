@@ -295,7 +295,7 @@ function alertsTab(draft, rerender) {
       : [
           h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.background, onchange: set('background') }),
             'Fortsett i bakgrunnen når vinduet lukkes (ikon i systemfeltet)'),
-          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.autostart, onchange: set('autostart') }),
+          state.sandbox === 'store' ? null : h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.autostart, onchange: set('autostart') }),
             'Start Skiftplan skjult ved innlogging'),
           !draft.settings.background && draft.settings.reminders
             ? h('p', { class: 'help warn' }, 'Varslene kommer bare mens Skiftplan er åpen. Slå på bakgrunn for å få dem alltid.')

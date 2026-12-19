@@ -5,6 +5,7 @@ const api = window.skiftplan;
 
 export const state = {
   data: null,
+  sandbox: '', // 'flatpak' | 'store' | ''
   dataDir: '',
   ui: {
     view: 'month', // month | year | weather
@@ -35,6 +36,7 @@ export function flush() {
 
 export async function loadState() {
   const { data, dir } = await api.load();
+  state.sandbox = api.sandbox ? await api.sandbox().catch(() => '') : '';
   state.data = normalize(data);
   state.dataDir = dir;
   state.ui.view = state.data.settings.view;
