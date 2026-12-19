@@ -667,9 +667,9 @@ input[type='color'] { width: 44px; height: 30px; padding: 2px; border: 1px solid
 
 /* ---- Who is at work, events ---------------------------------------------- */
 
-.cell-top { display: flex; align-items: flex-start; width: 100%; gap: 6px; }
+.cell-top { display: flex; flex-wrap: wrap; align-items: flex-start; width: 100%; min-width: 0; gap: 2px 6px; }
 .cell .note-mark { position: static; margin-top: 4px; }
-.roster-badges { display: flex; gap: 2px; margin-left: auto; padding-top: 2px; }
+.roster-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; margin-left: auto; padding-top: 2px; }
 .badge {
   display: grid;
   place-items: center;
@@ -857,4 +857,14 @@ body.hide-right main { margin-right: 14px; }
 }
 
 /* Full cells fade out instead of cutting a line in half. */
-.cell-body { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); }
+.cell-body { flex: 1 1 auto; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 12px), transparent); }
+
+/* Narrow day cells (big size, panels open): team badges become dots. */
+.cell { container-type: inline-size; }
+@container (max-width: 96px) {
+  .cell-top { flex-wrap: nowrap; }
+  .roster-badges { flex-wrap: nowrap; gap: 2px; padding-top: 6px; }
+  .badge { min-width: 7px; width: 7px; height: 7px; padding: 0; border-radius: 50%; font-size: 0; }
+  .badge.viewed { outline-width: 1.5px; }
+  .strip small { display: none; }
+}
