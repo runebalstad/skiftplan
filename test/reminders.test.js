@@ -1,23 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultData } from '../src/lib/store.js';
+import { defaultData, fiveShiftPlan } from '../src/lib/store.js';
 import { upcomingReminders, reminderId } from '../src/lib/reminders.js';
 import { shiftsToICS } from '../src/lib/shift-ics.js';
 import { parseICS, eventsBetween } from '../src/lib/ical.js';
 import { day, addDays, toKey } from '../src/lib/dates.js';
 
-// The old five-team example: simple enough to reason about in tests.
-function exampleConfig() {
-  const cfg = defaultData();
-  const base = day(2026, 0, 5);
-  cfg.shifts = [
-    { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '', weekendEnd: '' },
-    { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
-    { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '', weekendEnd: '' },
-  ];
-  cfg.teams = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({ id, name: `${id}-skift`, pattern: 'FFEENN----', anchor: toKey(addDays(base, -2 * i)) }));
-  return cfg;
-}
+const exampleConfig = () => ({ ...defaultData(), ...fiveShiftPlan() });
 
 const cfg = exampleConfig(); // team A: FFEENN---- from 2026-01-05
 

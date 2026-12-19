@@ -1,6 +1,6 @@
 import { h, clear, icons, iconButton, toast, inkOn } from './ui.js';
 import { state, commit, replaceData } from './state.js';
-import { newId, normalize, sixShiftPlan } from '../lib/store.js';
+import { newId, normalize, PRESETS } from '../lib/store.js';
 import { today, toKey, fromKey, addDays, isValidKey, MONTHS, capitalize, formatShort } from '../lib/dates.js';
 import { shiftCodeFor, unknownCodes, cleanPattern } from '../lib/shifts.js';
 import { printYear, printMonths } from './print.js';
@@ -218,14 +218,14 @@ function teamsTab(draft, rerender) {
         draft.teams.push({ id, name: `${id}-skift`, pattern: draft.teams[0]?.pattern || 'F-', anchor: toKey(today()) });
         rerender();
       }),
-      btn('Bruk Skiftplan (6-skift)', () => {
-        const std = sixShiftPlan();
+      ...PRESETS.map((preset) => btn(`Bruk ${preset.name}`, () => {
+        const std = preset.build();
         draft.shifts = std.shifts;
         draft.teams = std.teams;
         if (!draft.teams.some((t) => t.id === draft.myTeam)) draft.myTeam = 'A';
         rerender();
-        toast('Standard 6-skift er lagt inn. Trykk Lagre for å ta den i bruk.');
-      }),
+        toast(`${preset.name} er lagt inn. Trykk Lagre for å ta den i bruk.`);
+      })),
       btn('Forskyv lagene jevnt', () => {
         // Same pattern for every team, each one starting a fixed number of days after the previous.
         const base = draft.teams[0];

@@ -28,6 +28,35 @@ export function sixShiftPlan() {
   };
 }
 
+/**
+ * 5-skift: a ten-day rotation (two days on each shift, four off) with the five
+ * teams two days apart, so every shift is covered every day.
+ */
+export const FIVE_SHIFT_PATTERN = 'FFEENN----';
+
+export function fiveShiftPlan() {
+  const base = day(2026, 0, 5);
+  return {
+    shifts: [
+      { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '', weekendEnd: '' },
+      { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
+      { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '', weekendEnd: '' },
+    ],
+    teams: ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
+      id,
+      name: `${id}-skift`,
+      pattern: FIVE_SHIFT_PATTERN,
+      anchor: toKey(addDays(base, -2 * i)),
+    })),
+  };
+}
+
+/** Ready-made rotations offered under Oppsett → Lag og rotasjon. */
+export const PRESETS = [
+  { id: 'six', name: 'Skiftplan (6-skift)', build: () => sixShiftPlan() },
+  { id: 'five', name: '5-skift', build: () => fiveShiftPlan() },
+];
+
 export function defaultData() {
   const { shifts, teams } = sixShiftPlan();
   return {
@@ -71,7 +100,7 @@ export function normalize(raw) {
   if (!raw || typeof raw !== 'object') return def;
   // Data saved before the 6-shift plan became standard still holds the old,
   // never-confirmed five-team example: replace it with the real plan.
-  if (!raw.configured && Array.isArray(raw.teams) && raw.teams.length === 5 && raw.teams.every((t) => t && t.pattern === 'FFEENN----')) {
+  if (!raw.configured && Array.isArray(raw.teams) && raw.teams.length === 5 && raw.teams.every((t) => t && t.pattern === FIVE_SHIFT_PATTERN)) {
     raw = { ...raw, teams: def.teams, shifts: def.shifts, myTeam: 'A' };
   }
 

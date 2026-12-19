@@ -3,21 +3,10 @@ import assert from 'node:assert/strict';
 import { day, addDays, toKey, isoWeek, dayOfYear, diffDays } from '../src/lib/dates.js';
 import { shiftFor, teamsWorkingAt, dayRoster, unknownCodes } from '../src/lib/shifts.js';
 import { easter, isRedDay, specialDaysOn } from '../src/lib/holidays.js';
-import { defaultData, normalize } from '../src/lib/store.js';
+import { defaultData, normalize, fiveShiftPlan } from '../src/lib/store.js';
 import { namesFor } from '../src/lib/namedays.js';
 
-// The old five-team example: simple enough to reason about in tests.
-function exampleConfig() {
-  const cfg = defaultData();
-  const base = day(2026, 0, 5);
-  cfg.shifts = [
-    { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00', weekendStart: '', weekendEnd: '' },
-    { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00', weekendStart: '', weekendEnd: '' },
-    { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00', weekendStart: '', weekendEnd: '' },
-  ];
-  cfg.teams = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({ id, name: `${id}-skift`, pattern: 'FFEENN----', anchor: toKey(addDays(base, -2 * i)) }));
-  return cfg;
-}
+const exampleConfig = () => ({ ...defaultData(), ...fiveShiftPlan() });
 
 test('date helpers', () => {
   assert.equal(diffDays(day(2026, 2, 28), day(2026, 2, 30)), 2); // across DST change
