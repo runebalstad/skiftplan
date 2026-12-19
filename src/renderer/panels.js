@@ -8,6 +8,7 @@ import { namesFor } from '../lib/namedays.js';
 import { specialDaysOn } from '../lib/holidays.js';
 import { editCountdown, editFriend } from './dialogs.js';
 import { weatherSummary } from './weather.js';
+import { eventsOn, eventTime } from './calendars.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -172,6 +173,12 @@ export function renderRight(root) {
           ),
         ),
       ),
+      eventsOn(d).length
+        ? h('ul', { class: 'day-events' }, eventsOn(d).map((ev) => h('li', { title: ev.calendar },
+            h('span', { class: 'swatch', style: { background: ev.color } }),
+            h('span', null, ev.title, ev.location ? h('small', null, ev.location) : null),
+            h('b', null, ev.allDay ? 'Hele dagen' : eventTime(ev) || 'fortsetter'))))
+        : null,
       note,
     ),
     h(

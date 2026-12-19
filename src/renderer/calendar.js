@@ -5,6 +5,7 @@ import {
 } from '../lib/dates.js';
 import { shiftFor, dayRoster } from '../lib/shifts.js';
 import { isRedDay, specialDaysOn } from '../lib/holidays.js';
+import { prepareRange, eventsOn, eventTime } from './calendars.js';
 
 const shiftTime = (s) => `${s.start.replace(':00', '')}–${s.end.replace(':00', '')}`;
 
@@ -18,6 +19,7 @@ export function renderMonth(root) {
   const weeks = Math.ceil((weekdayIndex(first) + daysInMonth(y, m)) / 7);
   const now = today();
 
+  prepareRange(start, addDays(start, weeks * 7));
   const grid = h('div', { class: 'month', style: { gridTemplateRows: `auto repeat(${weeks}, 1fr)` } });
   grid.append(h('div', { class: 'month-head wk' }, 'Uke'));
   for (let i = 0; i < 7; i++) grid.append(h('div', { class: `month-head ${i === 6 ? 'red' : ''}` }, capitalize(WEEKDAYS[i])));
@@ -53,10 +55,14 @@ export function renderMonth(root) {
           dataset: { date: toKey(d) },
           'aria-label': `${formatLong(d)}${shift ? `, ${shift.name}` : ', fri'}`,
         },
-        h('span', { class: 'num' }, d.getDate()),
-        note ? h('span', { class: 'note-mark', title: note }) : null,
-        h('span', { class: 'specials' }, specials.map((s) => h('span', { class: s.kind }, s.name))),
-        note ? h('span', { class: 'note-line' }, note.split('\n')[0]) : null,
+        h('span', { class: 'cell-top' },
+          h('span', { class: 'num' }, d.getDate()),
+          note ? h('span', { class: 'note-mark', title: note }) : null,
+          data.settings.showRoster ? rosterBadges(d) : null),
+        h('span', { class: 'cell-body' },
+          specials.map((s) => h('span', { class: `special ${s.kind}` }, s.name)),
+          eventLines(d),
+          note ? h('span', { class: 'note-line' }, note.split('\n')[0]) : null),
         runStart
           ? h(
               'span',
@@ -97,11 +103,39 @@ export function renderMonth(root) {
   );
 }
 
+/** Small team letters, coloured by the shift each team works that day. */
+function rosterBadges(d) {
+  const { data, ui } = state;
+  const roster = dayRoster(data, d).filter((r) => r.shift);
+  const order = new Map(data.shifts.map((s, i) => [s.code, i]));
+  roster.sort((a, b) => order.get(a.shift.code) - order.get(b.shift.code));
+  return h('span', { class: 'roster-badges' }, roster.map(({ team, shift }) => {
+    const friends = data.friends.filter((f) => f.team === team.id).map((f) => f.name);
+    return h('span', {
+      class: `badge ${team.id === ui.team ? 'viewed' : ''} ${friends.length ? 'has-friends' : ''}`,
+      style: { background: shift.color, color: inkOn(shift.color) },
+      title: `${team.name}: ${shift.name}${friends.length ? ` (${friends.join(', ')})` : ''}`,
+    }, team.id.length <= 2 ? team.id : team.name.slice(0, 2));
+  }));
+}
+
+function eventLines(d) {
+  const list = eventsOn(d);
+  if (!list.length) return null;
+  const shown = list.slice(0, 3);
+  return [
+    shown.map((ev) => h('span', { class: `event ${ev.allDay ? 'all-day' : ''}`, style: { '--ev': ev.color }, title: `${ev.calendar}: ${ev.title}${ev.location ? `, ${ev.location}` : ''}` },
+      eventTime(ev) ? h('b', null, eventTime(ev)) : null, ev.title)),
+    list.length > 3 ? h('span', { class: 'event more' }, `+${list.length - 3} til`) : null,
+  ];
+}
+
 /** Year: one row per month, one column per day of month. */
 export function renderYear(root) {
   const { data, ui } = state;
   const y = ui.cursor.getFullYear();
   const now = today();
+  prepareRange(day(y, 0, 1), day(y + 1, 0, 1));
   const table = h('div', { class: 'year' });
   table.append(h('div', { class: 'year-corner' }));
   for (let i = 1; i <= 31; i++) table.append(h('div', { class: 'year-head' }, i));
@@ -137,7 +171,7 @@ export function renderYear(root) {
               wd >= 5 && 'weekend',
               sameDay(d, now) && 'is-today',
               sameDay(d, ui.selected) && 'is-selected',
-              data.notes[toKey(d)] && 'has-note',
+              (data.notes[toKey(d)] || eventsOn(d).length) && 'has-note',
             ].filter(Boolean).join(' '),
             dataset: { date: toKey(d) },
             style: shift ? { background: shift.color, color: inkOn(shift.color) } : null,
@@ -176,6 +210,11 @@ export function dayCard(d) {
         );
       }),
     ),
+    eventsOn(d).length
+      ? h('ul', { class: 'tip-events' }, eventsOn(d).map((ev) => h('li', null,
+          h('span', { class: 'dot', style: { background: ev.color } }),
+          eventTime(ev) ? h('b', null, `${eventTime(ev)} `) : null, ev.title)))
+      : null,
     note ? h('p', { class: 'tip-note' }, note) : null,
   );
 }

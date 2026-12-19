@@ -46,6 +46,14 @@ environment.systemPackages = [ inputs.skiftplan.packages.${pkgs.system}.default 
 
 Rotasjonen legges inn under **Oppsett → Lag og rotasjon**: én bokstav per dag (`F`, `E`, `N` …) og `-` for fri, pluss datoen laget står på første bokstav. «Forskyv lagene jevnt» gir alle lag samme rotasjon med lik avstand.
 
+### Kalendere
+
+Kalender-knappen øverst til høyre abonnerer på en iCal-adresse (`https://` eller `webcal://`) eller importerer en `.ics`-fil. Det dekker Google Kalender (hemmelig adresse i iCal-format), Outlook/Microsoft 365 (publisert ICS-lenke), iCloud (offentlig webcal-lenke), Proton, Nextcloud og Fastmail. Abonnementer oppdateres hver halvtime. Gjentakende hendelser, heldagshendelser og tidssoner støttes.
+
+### Tema
+
+**Oppsett → Utseende** har Skiftplans egne tema og alle Omarchy-tema som er installert (`/usr/share/omarchy/themes` og `~/.config/omarchy/themes`). «Følg Omarchy» bytter tema sammen med resten av skrivebordet. Utskrifter er alltid lyse. Samme sted slås lagmerkene i kalenderen av og på.
+
 ### Portabel bruk
 
 `--portable` (eller Windows-filen `Skiftplan-*-portable.exe`) lagrer alt i mappen `Skiftplan-data` ved siden av programmet. Ellers ligger dataene i

@@ -20,4 +20,12 @@ contextBridge.exposeInMainWorld('skiftplan', {
   screenSize: call('wallpaper:screen'),
   saveWallpaper: call('wallpaper:save'),
   applyWallpaper: call('wallpaper:apply'),
+  calFetch: call('cal:fetch'),
+  calImport: call('cal:import'),
+  calStore: call('cal:store'),
+  calRead: call('cal:read'),
+  calRemove: call('cal:remove'),
+  themes: call('themes:list'),
+  currentTheme: call('themes:current'),
+  onThemeChanged: (fn) => ipcRenderer.on('themes:changed', () => fn()),
 });

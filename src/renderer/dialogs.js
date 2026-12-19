@@ -4,6 +4,8 @@ import { newId, normalize } from '../lib/store.js';
 import { today, toKey, fromKey, addDays, isValidKey, MONTHS, capitalize, formatShort } from '../lib/dates.js';
 import { shiftCodeFor, unknownCodes, cleanPattern } from '../lib/shifts.js';
 import { printYear, printMonths } from './print.js';
+import { themeChoices, applyTheme } from './theme.js';
+import { cssVars } from '../lib/themes.js';
 
 // --- Modal shell -----------------------------------------------------------------
 
@@ -109,7 +111,7 @@ export function editFriend(existing) {
 
 export function openSettings(startTab = 'teams') {
   const draft = structuredClone(state.data);
-  const tabs = { teams: 'Lag og rotasjon', shifts: 'Skift', place: 'Sted', data: 'Visning og data' };
+  const tabs = { teams: 'Lag og rotasjon', shifts: 'Skift', look: 'Utseende', place: 'Sted', data: 'Visning og data' };
   const body = h('div', { class: 'settings' });
   const nav = h('nav', { class: 'tabs', role: 'tablist' });
   const pane = h('div', { class: 'tab-pane' });
@@ -120,7 +122,7 @@ export function openSettings(startTab = 'teams') {
     current = tab;
     clear(nav, Object.entries(tabs).map(([k, label]) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab), onclick: () => show(k) }, label)));
-    clear(pane, { teams: teamsTab, shifts: shiftsTab, place: placeTab, data: dataTab }[tab](draft, () => show(current)));
+    clear(pane, { teams: teamsTab, shifts: shiftsTab, look: lookTab, place: placeTab, data: dataTab }[tab](draft, () => show(current)));
   };
   show(startTab);
 
@@ -137,6 +139,7 @@ export function openSettings(startTab = 'teams') {
       }
     }
     draft.configured = true;
+    draft.calendars = state.data.calendars; // managed in their own dialog, may have synced meanwhile
     const keepView = state.ui.team;
     replaceData(draft);
     if (state.data.teams.some((t) => t.id === keepView)) state.ui.team = keepView;
@@ -150,6 +153,7 @@ export function openSettings(startTab = 'teams') {
     wide: true,
     body,
     actions: [h('span', { class: 'grow' }), btn('Avbryt', () => close()), btn('Lagre', save, 'primary')],
+    onClose: () => applyTheme(), // undo a previewed theme if not saved
   });
 }
 
@@ -252,6 +256,32 @@ function shiftsTab(draft, rerender) {
       draft.shifts.push({ code, name: 'Nytt skift', color: '#3c8a6e', start: '08:00', end: '16:00' });
       rerender();
     })),
+  ];
+}
+
+function lookTab(draft, rerender) {
+  const roster = h('label', { class: 'check' },
+    h('input', { type: 'checkbox', checked: draft.settings.showRoster, onchange: (e) => (draft.settings.showRoster = e.target.checked) }),
+    'Vis hvilke lag som er på jobb i hver dag');
+  const card = (t) => {
+    const v = cssVars(t.colors);
+    const on = draft.settings.theme === t.id;
+    return h('button', {
+      type: 'button',
+      class: `theme-card ${on ? 'on' : ''}`,
+      'aria-pressed': String(on),
+      onclick: () => { draft.settings.theme = t.id; applyTheme(t.id); rerender(); },
+    },
+    h('span', { class: 'theme-swatch', style: { background: v['--board'] } },
+      h('span', { style: { background: v['--sheet'], color: v['--ink'] } }, 'Aa'),
+      h('i', { style: { background: v['--accent'] } }),
+      h('i', { style: { background: v['--red'] } })),
+    h('span', { class: 'theme-name' }, t.name));
+  };
+  return [
+    roster,
+    h('h3', null, 'Tema'),
+    h('div', { class: 'theme-grid' }, themeChoices().map(card)),
   ];
 }
 

@@ -328,6 +328,110 @@ ipcMain.handle('wallpaper:apply', async (_e, dataUrl) => {
   return { ok, file };
 });
 
+// --- IPC: subscribed and imported calendars --------------------------------------
+const calDir = () => path.join(DATA_DIR, 'calendars');
+const calFile = (id) => {
+  if (!/^[a-z0-9]{4,40}$/.test(String(id))) throw new Error('Ugyldig kalender.');
+  return path.join(calDir(), `${id}.ics`);
+};
+const MAX_ICS = 25 * 1024 * 1024;
+
+function checkIcs(text) {
+  if (!/BEGIN:VCALENDAR/i.test(text.slice(0, 2000))) throw new Error('Adressen ga ikke en kalender (iCal/ICS).');
+  return text;
+}
+
+ipcMain.handle('cal:fetch', async (_e, id, url) => {
+  const u = new URL(String(url));
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Bare https:// og webcal:// støttes.');
+  const res = await net.fetch(u.toString(), { headers: { 'User-Agent': USER_AGENT, Accept: 'text/calendar, */*' } });
+  if (res.status === 401 || res.status === 403) throw new Error('Kalenderen er ikke delt. Bruk den hemmelige eller offentlige iCal-adressen.');
+  if (res.status === 404) throw new Error('Fant ikke kalenderen på adressen.');
+  if (!res.ok) throw new Error(`Serveren svarte ${res.status}.`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > MAX_ICS) throw new Error('Kalenderen er større enn 25 MB.');
+  const text = checkIcs(buf.toString('utf8'));
+  writeAtomic(calFile(id), text);
+  return text;
+});
+
+ipcMain.handle('cal:import', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Importer kalender',
+    properties: ['openFile'],
+    filters: [{ name: 'Kalender (iCal)', extensions: ['ics', 'ical', 'ifb', 'icalendar'] }],
+  });
+  if (canceled || !filePaths[0]) return null;
+  if (fs.statSync(filePaths[0]).size > MAX_ICS) throw new Error('Filen er større enn 25 MB.');
+  return { name: path.basename(filePaths[0]), text: checkIcs(fs.readFileSync(filePaths[0], 'utf8')) };
+});
+
+ipcMain.handle('cal:store', (_e, id, text) => writeAtomic(calFile(id), checkIcs(String(text))));
+ipcMain.handle('cal:read', (_e, id) => (fs.existsSync(calFile(id)) ? fs.readFileSync(calFile(id), 'utf8') : null));
+ipcMain.handle('cal:remove', (_e, id) => fs.rmSync(calFile(id), { force: true }));
+
+// --- IPC: themes -------------------------------------------------------------------
+// Omarchy keeps themes in two places and the active one under ~/.local/state.
+const os = require('node:os');
+const THEME_DIRS = [path.join(os.homedir(), '.config/omarchy/themes'), '/usr/share/omarchy/themes', path.join(os.homedir(), '.local/share/omarchy/themes')];
+const CURRENT_THEME = path.join(os.homedir(), '.local/state/omarchy/current');
+
+function readThemeDir(dir) {
+  for (const [file, kind] of [['colors.toml', 'colors'], ['alacritty.toml', 'alacritty']]) {
+    const f = path.join(dir, file);
+    try {
+      if (fs.statSync(f).size < 200000) return { kind, text: fs.readFileSync(f, 'utf8') };
+    } catch {
+      /* try next */
+    }
+  }
+  return null;
+}
+
+ipcMain.handle('themes:list', () => {
+  const seen = new Set();
+  const out = [];
+  for (const base of THEME_DIRS) {
+    let names = [];
+    try {
+      names = fs.readdirSync(base);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      if (seen.has(name) || !/^[A-Za-z0-9._-]{1,60}$/.test(name)) continue;
+      const t = readThemeDir(path.join(base, name));
+      if (!t) continue;
+      seen.add(name);
+      out.push({ id: name, ...t });
+    }
+  }
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+});
+
+ipcMain.handle('themes:current', () => {
+  try {
+    const name = fs.readFileSync(path.join(CURRENT_THEME, 'theme.name'), 'utf8').trim();
+    const t = readThemeDir(path.join(CURRENT_THEME, 'theme'));
+    return t ? { id: name, ...t } : null;
+  } catch {
+    return null;
+  }
+});
+
+function watchOmarchyTheme() {
+  if (process.platform !== 'linux' || !fs.existsSync(CURRENT_THEME)) return;
+  let timer;
+  try {
+    fs.watch(CURRENT_THEME, () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => win && !win.isDestroyed() && win.webContents.send('themes:changed'), 400);
+    });
+  } catch {
+    /* watching is a convenience */
+  }
+}
+
 // --- Lifecycle --------------------------------------------------------------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -352,6 +456,7 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
     protocol.handle('app', serveApp);
     createWindow();
+    watchOmarchyTheme();
   });
 
   app.on('window-all-closed', () => app.quit());

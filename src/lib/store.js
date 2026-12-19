@@ -30,10 +30,13 @@ export function defaultData() {
     friends: [],
     countdowns: [],
     notes: {},
+    calendars: [],
     settings: {
       view: 'month',
       showObservances: true,
       showNamedays: true,
+      showRoster: true,
+      theme: 'skiftplan',
       location: null,
     },
   };
@@ -95,6 +98,20 @@ export function normalize(raw) {
     }
   }
 
+  const calendars = Array.isArray(raw.calendars)
+    ? raw.calendars
+        .filter((c) => c && /^[a-z0-9]{4,40}$/.test(c.id))
+        .map((c) => ({
+          id: c.id,
+          name: str(c.name, 60) || 'Kalender',
+          url: /^https?:\/\//i.test(c.url) ? str(c.url, 2000) : '',
+          color: color(c.color, '#2E8B57'),
+          show: c.show !== false,
+          lastSync: str(c.lastSync, 40),
+          error: str(c.error, 300),
+        }))
+    : [];
+
   const s = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
   const loc = s.location;
   const location =
@@ -111,10 +128,13 @@ export function normalize(raw) {
     friends,
     countdowns,
     notes,
+    calendars,
     settings: {
       view: s.view === 'year' ? 'year' : 'month',
       showObservances: s.showObservances !== false,
       showNamedays: s.showNamedays !== false,
+      showRoster: s.showRoster !== false,
+      theme: /^(skiftplan|skiftplan-natt|system|omarchy:[A-Za-z0-9._-]{1,60})$/.test(s.theme) ? s.theme : 'skiftplan',
       location,
     },
   };

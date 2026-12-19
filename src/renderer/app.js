@@ -5,6 +5,9 @@ import { renderLeft, renderRight, renderOnDuty, tickClock } from './panels.js';
 import { openSettings, openPrint } from './dialogs.js';
 import { openWallpaper } from './wallpaper.js';
 import { renderWeather, ensureWeather } from './weather.js';
+import { loadThemes, applyTheme, followSystem } from './theme.js';
+import { loadCalendars, syncDue, openCalendars } from './calendars.js';
+import { openDialog } from './dialogs.js';
 import { MONTHS, day, today, fromKey, capitalize, sameDay, addDays } from '../lib/dates.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +55,7 @@ function renderBar() {
           onclick: () => { ui.team = t.id; render(); },
         }, t.id.length <= 2 ? t.id : t.name))),
     h('div', { class: 'actions' },
+      iconButton(icons.calendar, 'Kalendere', () => openCalendars(openDialog)),
       iconButton(icons.print, 'Skriv ut (Ctrl+P)', openPrint),
       iconButton(icons.image, 'Bakgrunnsbilde', openWallpaper),
       iconButton(icons.settings, 'Oppsett', () => openSettings())),
@@ -75,6 +79,7 @@ function renderMain() {
 
 function renderAll() {
   hideTip();
+  applyTheme();
   renderBar();
   renderMain();
   renderLeft($('left'));
@@ -169,6 +174,10 @@ function wireKeys() {
 
 async function start() {
   await loadState();
+  await loadThemes();
+  applyTheme();
+  followSystem();
+  await loadCalendars();
   onChange(renderAll);
   wireCalendar();
   wireKeys();
@@ -180,6 +189,7 @@ async function start() {
 
   renderAll();
   ensureWeather(render);
+  syncDue();
 
   let lastDay = today();
   let lastMinute = new Date().getMinutes();
@@ -197,6 +207,7 @@ async function start() {
       renderOnDuty($('on-duty'));
     }
     ensureWeather(render);
+    if (n.getMinutes() % 5 === 0) syncDue();
   }, 1000);
 }
 
