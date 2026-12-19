@@ -6,6 +6,7 @@ import { shiftCodeFor, unknownCodes, cleanPattern } from '../lib/shifts.js';
 import { printYear, printMonths } from './print.js';
 import { themeChoices, applyTheme } from './theme.js';
 import { cssVars } from '../lib/themes.js';
+import { shiftsToICS } from '../lib/shift-ics.js';
 
 // --- Modal shell -----------------------------------------------------------------
 
@@ -111,7 +112,7 @@ export function editFriend(existing) {
 
 export function openSettings(startTab = 'teams') {
   const draft = structuredClone(state.data);
-  const tabs = { teams: 'Lag og rotasjon', shifts: 'Skift', look: 'Utseende', place: 'Sted', data: 'Visning og data' };
+  const tabs = { teams: 'Lag og rotasjon', shifts: 'Skift', alerts: 'Varsler', look: 'Utseende', place: 'Sted', data: 'Visning og data' };
   const body = h('div', { class: 'settings' });
   const nav = h('nav', { class: 'tabs', role: 'tablist' });
   const pane = h('div', { class: 'tab-pane' });
@@ -122,7 +123,7 @@ export function openSettings(startTab = 'teams') {
     current = tab;
     clear(nav, Object.entries(tabs).map(([k, label]) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab), onclick: () => show(k) }, label)));
-    clear(pane, { teams: teamsTab, shifts: shiftsTab, look: lookTab, place: placeTab, data: dataTab }[tab](draft, () => show(current)));
+    clear(pane, { teams: teamsTab, shifts: shiftsTab, alerts: alertsTab, look: lookTab, place: placeTab, data: dataTab }[tab](draft, () => show(current)));
   };
   show(startTab);
 
@@ -141,8 +142,14 @@ export function openSettings(startTab = 'teams') {
     draft.configured = true;
     draft.calendars = state.data.calendars; // managed in their own dialog, may have synced meanwhile
     const keepView = state.ui.team;
+    const before = state.data.settings;
     replaceData(draft);
     if (state.data.teams.some((t) => t.id === keepView)) state.ui.team = keepView;
+    const after = state.data.settings;
+    if (!window.skiftplan.mobile) {
+      if (after.background !== before.background) window.skiftplan.setBackground(after.background);
+      if (after.autostart !== before.autostart) window.skiftplan.setAutostart(after.autostart).catch((e) => toast(`Autostart: ${e.message}`, 'error'));
+    }
     commit();
     close();
     toast('Oppsettet er lagret.');
@@ -259,6 +266,49 @@ function shiftsTab(draft, rerender) {
   ];
 }
 
+function alertsTab(draft, rerender) {
+  const mobile = !!window.skiftplan.mobile;
+  const set = (key) => (e) => { draft.settings[key] = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value); rerender(); };
+  const minutes = h('select', { onchange: set('remindMinutes'), disabled: !draft.settings.reminders },
+    [[10, '10 minutter'], [15, '15 minutter'], [30, '30 minutter'], [45, '45 minutter'], [60, '1 time'], [90, '1,5 time'], [120, '2 timer'], [180, '3 timer']]
+      .map(([v, t]) => h('option', { value: v, selected: draft.settings.remindMinutes === v }, t)));
+  const team = state.data.teams.find((t) => t.id === draft.myTeam);
+  const months = h('select', null, [[3, '3 måneder'], [6, '6 måneder'], [12, '12 måneder'], [24, '2 år']].map(([v, t]) => h('option', { value: v, selected: v === 12 }, t)));
+
+  return [
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.reminders, onchange: set('reminders') }),
+      `Varsle før vakt${team ? ` (${team.name})` : ''}`),
+    h('div', { class: 'inline narrow' }, field('Hvor lenge før', minutes)),
+    mobile
+      ? h('p', { class: 'help' }, 'Telefonen sender varselet selv om appen er lukket. Åpne appen innimellom, så legges de neste ukene inn på nytt.')
+      : [
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.background, onchange: set('background') }),
+            'Fortsett i bakgrunnen når vinduet lukkes (ikon i systemfeltet)'),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: draft.settings.autostart, onchange: set('autostart') }),
+            'Start Skiftplan skjult ved innlogging'),
+          !draft.settings.background && draft.settings.reminders
+            ? h('p', { class: 'help warn' }, 'Varslene kommer bare mens Skiftplan er åpen. Slå på bakgrunn for å få dem alltid.')
+            : null,
+        ],
+    h('div', { class: 'row-actions' }, btn('Send et testvarsel', async () => {
+      const ok = await window.skiftplan.testReminder();
+      if (!ok) toast('Fikk ikke vist varselet. Sjekk at varsler er tillatt for Skiftplan.', 'error');
+    })),
+    h('h3', null, 'Vaktene i telefonens kalender'),
+    h('p', { class: 'help' }, 'Lag en kalenderfil med alle vaktene og et varsel før hver. Åpne den på iPhone eller Android, eller importer den i Google eller Outlook. Da varsler telefonen selv om Skiftplan ikke er installert der.'),
+    h('div', { class: 'inline narrow' }, field('Periode', months)),
+    h('div', { class: 'row-actions' }, btn('Eksporter vaktene (.ics) …', async () => {
+      try {
+        const text = shiftsToICS(draft, { teamId: draft.myTeam, from: new Date(), months: Number(months.value), minutesBefore: draft.settings.reminders ? draft.settings.remindMinutes : 0 });
+        const file = await window.skiftplan.exportShifts(text, `skiftplan-${(team?.name || 'vakter').toLowerCase().replace(/\s+/g, '-')}.ics`);
+        if (file) toast(mobile ? 'Kalenderfilen er klar til deling.' : `Lagret ${file}`);
+      } catch (err) {
+        toast(`Kunne ikke eksportere: ${err.message}`, 'error');
+      }
+    }, 'primary')),
+  ];
+}
+
 function lookTab(draft, rerender) {
   const roster = h('label', { class: 'check' },
     h('input', { type: 'checkbox', checked: draft.settings.showRoster, onchange: (e) => (draft.settings.showRoster = e.target.checked) }),
@@ -339,7 +389,7 @@ function dataTab(draft, rerender) {
           toast(`Kunne ikke importere: ${err.message}`, 'error');
         }
       }),
-      btn('Åpne datamappen', () => window.skiftplan.openDataFolder()),
+      window.skiftplan.mobile ? null : btn('Åpne datamappen', () => window.skiftplan.openDataFolder()),
     ),
     h('p', { class: 'muted small' }, state.dataDir),
   ];

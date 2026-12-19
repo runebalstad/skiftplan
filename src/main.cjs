@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, net, protocol, shell, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, net, protocol, shell, Menu, screen, Notification, Tray, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -116,13 +116,16 @@ function createWindow() {
     },
   });
   if (saved.maximized) win.maximize();
+  const hidden = process.argv.includes('--hidden');
   if (SHOTS) {
     win.webContents.on('console-message', (e) => {
       if (e.level === 'error' || e.level === 'warning') console.log(`[renderer ${e.level}] ${e.message}`);
     });
     win.webContents.once('did-finish-load', () => takeShots(win).finally(() => app.quit()));
   } else {
-    win.once('ready-to-show', () => win.show());
+    win.once('ready-to-show', () => {
+      if (!(hidden && background)) win.show();
+    });
   }
 
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -133,8 +136,14 @@ function createWindow() {
     if (!url.startsWith('app://')) e.preventDefault();
   });
 
-  win.on('close', () => {
+  win.on('close', (e) => {
     if (SHOTS) return;
+    if (background && !quitting) {
+      // Keep running in the tray so shift reminders still arrive.
+      e.preventDefault();
+      win.hide();
+      return;
+    }
     try {
       writeAtomic(windowFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));
     } catch {
@@ -432,16 +441,97 @@ function watchOmarchyTheme() {
   }
 }
 
+// --- Reminders, tray and autostart --------------------------------------------------
+let background = false;
+let quitting = false;
+let tray = null;
+let reminderTimers = [];
+const ICON = () => path.join(ROOT, 'renderer', 'icon.png');
+
+function showWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function notify(title, body) {
+  if (!Notification.isSupported()) return false;
+  const n = new Notification({ title, body, icon: ICON(), urgency: 'normal', timeoutType: 'default' });
+  n.on('click', showWindow);
+  n.show();
+  return true;
+}
+
+// The renderer sends the next reminders whenever the plan changes; timers
+// longer than ~24 days overflow setTimeout, so only the near ones are armed.
+ipcMain.handle('reminders:set', (_e, list) => {
+  for (const t of reminderTimers) clearTimeout(t);
+  reminderTimers = [];
+  const now = Date.now();
+  for (const r of Array.isArray(list) ? list.slice(0, 100) : []) {
+    const delay = new Date(r.at).getTime() - now;
+    if (!(delay > 0 && delay < 2 ** 31 - 1)) continue;
+    reminderTimers.push(setTimeout(() => notify(String(r.title), String(r.body)), delay));
+  }
+  return { scheduled: reminderTimers.length };
+});
+
+ipcMain.handle('reminders:test', () => notify('Skiftplan', 'Varsler fungerer. Slik ser påminnelsen før vakt ut.'));
+
+function setTray(on) {
+  if (on && !tray) {
+    tray = new Tray(nativeImage.createFromPath(ICON()).resize({ width: 22, height: 22 }));
+    tray.setToolTip('Skiftplan');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Åpne Skiftplan', click: showWindow },
+      { type: 'separator' },
+      { label: 'Avslutt', click: () => { quitting = true; app.quit(); } },
+    ]));
+    tray.on('click', showWindow);
+  } else if (!on && tray) {
+    tray.destroy();
+    tray = null;
+  }
+}
+
+ipcMain.handle('app:background', (_e, on) => {
+  background = !!on;
+  setTray(background);
+});
+
+/** Start at login, hidden in the tray. Linux uses an XDG autostart entry. */
+ipcMain.handle('app:autostart', (_e, on) => {
+  if (process.platform === 'linux') {
+    const file = path.join(app.getPath('appData'), 'autostart', 'skiftplan.desktop');
+    if (!on) return fs.rmSync(file, { force: true });
+    const exe = process.env.APPIMAGE || process.execPath;
+    const args = app.isPackaged ? '--hidden' : `"${app.getAppPath()}" --hidden`;
+    writeAtomic(file, `[Desktop Entry]\nType=Application\nName=Skiftplan\nExec="${exe}" ${args}\nIcon=skiftplan\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n`);
+    return;
+  }
+  app.setLoginItemSettings({ openAtLogin: !!on, args: ['--hidden'] });
+});
+
+ipcMain.handle('ics:export', async (_e, text, name) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Eksporter turnus',
+    defaultPath: path.join(app.getPath('documents'), String(name || 'skiftplan.ics').replace(/[\\/]/g, '-')),
+    filters: [{ name: 'Kalender (iCal)', extensions: ['ics'] }],
+  });
+  if (canceled || !filePath) return null;
+  fs.writeFileSync(filePath, String(text), 'utf8');
+  return filePath;
+});
+
+app.on('before-quit', () => { quitting = true; });
+
 // --- Lifecycle --------------------------------------------------------------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    }
-  });
+  app.on('second-instance', showWindow);
+  if (process.platform === 'win32') app.setAppUserModelId('no.runeball.skiftplan');
 
   app.whenReady().then(() => {
     DATA_DIR = dataDirectory();
@@ -455,9 +545,13 @@ if (!app.requestSingleInstanceLock()) {
     }
     Menu.setApplicationMenu(null);
     protocol.handle('app', serveApp);
+    background = !SHOTS && !!readJson(dataFile())?.settings?.background;
     createWindow();
+    setTray(background);
     watchOmarchyTheme();
   });
 
-  app.on('window-all-closed', () => app.quit());
+  app.on('window-all-closed', () => {
+    if (!background) app.quit();
+  });
 }

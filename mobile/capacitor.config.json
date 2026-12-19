@@ -1,0 +1,10 @@
+{
+  "appId": "no.runeball.skiftplan",
+  "appName": "Skiftplan",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "LocalNotifications": { "iconColor": "#1B2836" }
+  },
+  "android": { "allowMixedContent": false }
+}

@@ -38,6 +38,10 @@ export function defaultData() {
       showRoster: true,
       theme: 'skiftplan',
       location: null,
+      reminders: true,
+      remindMinutes: 60,
+      background: false,
+      autostart: false,
     },
   };
 }
@@ -136,6 +140,10 @@ export function normalize(raw) {
       showRoster: s.showRoster !== false,
       theme: /^(skiftplan|skiftplan-natt|system|omarchy:[A-Za-z0-9._-]{1,60})$/.test(s.theme) ? s.theme : 'skiftplan',
       location,
+      reminders: s.reminders !== false,
+      remindMinutes: [10, 15, 30, 45, 60, 90, 120, 180].includes(s.remindMinutes) ? s.remindMinutes : 60,
+      background: !!s.background,
+      autostart: !!s.autostart,
     },
   };
 }

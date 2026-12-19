@@ -8,6 +8,21 @@ import { renderWeather, ensureWeather } from './weather.js';
 import { loadThemes, applyTheme, followSystem } from './theme.js';
 import { loadCalendars, syncDue, openCalendars } from './calendars.js';
 import { openDialog } from './dialogs.js';
+import { upcomingReminders } from '../lib/reminders.js';
+
+let lastReminders = '';
+/** Hands the next shift reminders to the system (timers on desktop, OS alarms on phones). */
+function syncReminders() {
+  const s = state.data.settings;
+  const list = s.reminders
+    ? upcomingReminders(state.data, { teamId: state.data.myTeam, minutesBefore: s.remindMinutes, days: 21, limit: 60 })
+    : [];
+  const payload = list.map((r) => ({ id: r.id, at: r.at.toISOString(), title: r.title, body: r.body }));
+  const key = JSON.stringify(payload);
+  if (key === lastReminders || !window.skiftplan.setReminders) return;
+  lastReminders = key;
+  window.skiftplan.setReminders(payload).catch((err) => console.error('reminders', err));
+}
 import { MONTHS, day, today, fromKey, capitalize, sameDay, addDays } from '../lib/dates.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +71,7 @@ function renderBar() {
         }, t.id.length <= 2 ? t.id : t.name))),
     h('div', { class: 'actions' },
       iconButton(icons.calendar, 'Kalendere', () => openCalendars(openDialog)),
-      iconButton(icons.print, 'Skriv ut (Ctrl+P)', openPrint),
+      window.skiftplan.mobile ? null : iconButton(icons.print, 'Skriv ut (Ctrl+P)', openPrint),
       iconButton(icons.image, 'Bakgrunnsbilde', openWallpaper),
       iconButton(icons.settings, 'Oppsett', () => openSettings())),
   );
@@ -85,6 +100,7 @@ function renderAll() {
   renderLeft($('left'));
   renderRight($('right'));
   renderOnDuty($('on-duty'));
+  syncReminders();
 }
 
 // --- Hover card and selection ----------------------------------------------------
@@ -207,6 +223,7 @@ async function start() {
       renderOnDuty($('on-duty'));
     }
     ensureWeather(render);
+    syncReminders();
     if (n.getMinutes() % 5 === 0) syncDue();
   }, 1000);
 }

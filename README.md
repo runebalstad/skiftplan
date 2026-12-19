@@ -33,6 +33,23 @@ environment.systemPackages = [ inputs.skiftplan.packages.${pkgs.system}.default 
 
 **tar.gz** installerer til `~/.local` uten root. Avinstaller med `./install.sh --remove`.
 
+## Telefon (Android og iPhone)
+
+Telefonappen ligger i `mobile/` og bruker samme kode som PC-versjonen, pakket med [Capacitor](https://capacitorjs.com/).
+
+```sh
+cd mobile
+npm install
+npm run android        # bygger mobile/android/app/build/outputs/apk/debug/app-debug.apk
+npm run ios            # åpner Xcode (krever en Mac)
+```
+
+**Android:** installer `app-debug.apk` direkte på telefonen (tillat «ukjente apper» for filbehandleren). Bygging krever JDK 21 og Android SDK (`ANDROID_HOME`). For Google Play trengs en signert `npm run android:release`.
+
+**iPhone:** Apple krever en Mac med Xcode for å bygge og signere. Åpne `mobile/ios/App` i Xcode, velg din Apple-ID under Signing og kjør på telefonen (gratis konto: appen må installeres på nytt hver 7. dag; betalt utviklerkonto for TestFlight/App Store). Uten Mac: bruk `.ics`-eksporten over, så får iPhone vaktene og varslene i Kalender-appen.
+
+Utskrift, systemtema og «sett som bakgrunn» finnes bare på PC. På telefonen deles bakgrunnsbildet i stedet, så det kan velges som låseskjerm.
+
 ## Bruk
 
 | Tast | |
@@ -45,6 +62,12 @@ environment.systemPackages = [ inputs.skiftplan.packages.${pkgs.system}.default 
 | Ctrl+P | Skriv ut |
 
 Rotasjonen legges inn under **Oppsett → Lag og rotasjon**: én bokstav per dag (`F`, `E`, `N` …) og `-` for fri, pluss datoen laget står på første bokstav. «Forskyv lagene jevnt» gir alle lag samme rotasjon med lik avstand.
+
+### Varsel før vakt
+
+**Oppsett → Varsler** sender et systemvarsel før hver vakt på laget ditt (standard én time før). På PC kommer varselet så lenge Skiftplan kjører. Slå på «Fortsett i bakgrunnen» og «Start ved innlogging», så ligger Skiftplan i systemfeltet og varsler alltid. På telefonen legges varslene inn i telefonen selv og kommer også når appen er lukket.
+
+Samme sted kan vaktene eksporteres som en `.ics`-fil med varsel før hver vakt. Åpnet på en iPhone eller Android-telefon, eller importert i Google eller Outlook, gir den varsler uten at Skiftplan er installert der.
 
 ### Kalendere
 

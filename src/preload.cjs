@@ -27,5 +27,10 @@ contextBridge.exposeInMainWorld('skiftplan', {
   calRemove: call('cal:remove'),
   themes: call('themes:list'),
   currentTheme: call('themes:current'),
+  setReminders: call('reminders:set'),
+  testReminder: call('reminders:test'),
+  exportShifts: call('ics:export'),
+  setBackground: call('app:background'),
+  setAutostart: call('app:autostart'),
   onThemeChanged: (fn) => ipcRenderer.on('themes:changed', () => fn()),
 });
