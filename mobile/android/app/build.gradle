@@ -14,7 +14,7 @@ android {
         applicationId "no.runeball.skiftplan"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +22,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The upload key lives outside the repo: ~/.config/skiftplan-signing/upload.properties
+    // (or the file named in SKIFTPLAN_SIGNING). Without it, release builds are unsigned.
+    def signingFile = file(System.getenv('SKIFTPLAN_SIGNING') ?: "${System.getProperty('user.home')}/.config/skiftplan-signing/upload.properties")
+    def signing = new Properties()
+    if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+    signingConfigs {
+        if (signing['storeFile']) {
+            upload {
+                storeFile file(signing['storeFile'])
+                storePassword signing['storePassword']
+                keyAlias signing['keyAlias']
+                keyPassword signing['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signing['storeFile']) signingConfig signingConfigs.upload
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

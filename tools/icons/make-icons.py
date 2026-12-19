@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds every app icon from tools/icons/source.png.
 
-    python3 tools/icons/make-icons.py
+    python3 tools/icons/make-icons.py              # the arcs icon (default)
+    python3 tools/icons/make-icons.py --style buer # original icon, for app stores
 
 1. Colours the four arcs (yellow, green, blue, red, as the old Skiftplan icon).
 2. Writes transparent and white-background variants for the desktop app,
@@ -15,8 +16,12 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 COLORS = ['#E9E624', '#4DA530', '#283989', '#D31B10']  # left to right
 
-art_path = HERE / 'art.png'
-subprocess.run([sys.executable, '-I', str(HERE / 'recolor.py'), str(HERE / 'source.png'), str(art_path), *COLORS], check=True)
+STYLE = sys.argv[sys.argv.index('--style') + 1] if '--style' in sys.argv else 'arcs'
+art_path = HERE / f'art-{STYLE}.png'
+if STYLE == 'buer':
+    subprocess.run(['rsvg-convert', '-w', '1500', str(HERE / 'buer.svg'), '-o', str(art_path)], check=True)
+else:
+    subprocess.run([sys.executable, '-I', str(HERE / 'recolor.py'), str(HERE / 'source.png'), str(art_path), *COLORS], check=True)
 art = Image.open(art_path).convert('RGBA')
 art = art.crop(art.getbbox())  # tight box around the arcs
 
@@ -83,4 +88,16 @@ for dens, legacy in (('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144),
 
 # iOS requires an opaque 1024 px icon; iOS rounds the corners itself.
 save(white(1024, square=True).convert('RGB'), ROOT / 'mobile/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png')
-print('ikoner laget')
+# Splash screens (Android and iOS): the icon centred on the app's light background,
+# regenerated in place at whatever sizes the native projects use.
+for f in list((ROOT / 'mobile/android/app/src/main/res').glob('drawable*/splash.png')) + \
+         list((ROOT / 'mobile/ios/App/App/Assets.xcassets/Splash.imageset').glob('*.png')):
+    w, h = Image.open(f).size
+    side = round(min(w, h) * 0.3)
+    sp = Image.new('RGBA', (w, h), '#E9EDF0')
+    sp.alpha_composite(fit(side, 0), ((w - side) // 2, (h - side) // 2))
+    sp.convert('RGB').save(f, optimize=True)
+
+# Store listing icon: 512 px, opaque (the store rounds it).
+save(white(512, square=True).convert('RGB'), ROOT / f'store/play/icon-512-{STYLE}.png')
+print('ikoner laget:', STYLE)
