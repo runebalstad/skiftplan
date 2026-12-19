@@ -1,0 +1,188 @@
+import { h, clear, inkOn } from './ui.js';
+import { state, commit, teamById } from './state.js';
+import {
+  MONTHS, WEEKDAYS, day, addDays, sameDay, today, weekdayIndex, daysInMonth, isoWeek, toKey, formatLong, capitalize,
+} from '../lib/dates.js';
+import { shiftFor, dayRoster } from '../lib/shifts.js';
+import { isRedDay, specialDaysOn } from '../lib/holidays.js';
+
+const shiftTime = (s) => `${s.start.replace(':00', '')}–${s.end.replace(':00', '')}`;
+
+/** Month grid: weeks as rows, Monday first. Shift strips join across consecutive days. */
+export function renderMonth(root) {
+  const { data, ui } = state;
+  const y = ui.cursor.getFullYear();
+  const m = ui.cursor.getMonth();
+  const first = day(y, m, 1);
+  const start = addDays(first, -weekdayIndex(first));
+  const weeks = Math.ceil((weekdayIndex(first) + daysInMonth(y, m)) / 7);
+  const now = today();
+
+  const grid = h('div', { class: 'month', style: { gridTemplateRows: `auto repeat(${weeks}, 1fr)` } });
+  grid.append(h('div', { class: 'month-head wk' }, 'Uke'));
+  for (let i = 0; i < 7; i++) grid.append(h('div', { class: `month-head ${i === 6 ? 'red' : ''}` }, capitalize(WEEKDAYS[i])));
+
+  for (let w = 0; w < weeks; w++) {
+    const monday = addDays(start, w * 7);
+    grid.append(h('div', { class: 'wk-num' }, isoWeek(monday)));
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(monday, i);
+      const shift = shiftFor(data, ui.team, d);
+      const outside = d.getMonth() !== m;
+      // A run of the same shift is drawn once, from its first day in the week.
+      const sameAs = (k) => {
+        const o = addDays(monday, k);
+        return shift && (o.getMonth() !== m) === outside && shiftFor(data, ui.team, o)?.code === shift.code;
+      };
+      const runStart = shift && !(i > 0 && sameAs(i - 1));
+      let span = 1;
+      while (runStart && i + span < 7 && sameAs(i + span)) span++;
+      const specials = data.settings.showObservances ? specialDaysOn(d) : specialDaysOn(d).filter((x) => x.kind === 'holiday');
+      const note = data.notes[toKey(d)];
+
+      const cell = h(
+        'button',
+        {
+          class: [
+            'cell',
+            outside && 'outside',
+            isRedDay(d) && 'red',
+            sameDay(d, now) && 'is-today',
+            sameDay(d, ui.selected) && 'is-selected',
+          ].filter(Boolean).join(' '),
+          dataset: { date: toKey(d) },
+          'aria-label': `${formatLong(d)}${shift ? `, ${shift.name}` : ', fri'}`,
+        },
+        h('span', { class: 'num' }, d.getDate()),
+        note ? h('span', { class: 'note-mark', title: note }) : null,
+        h('span', { class: 'specials' }, specials.map((s) => h('span', { class: s.kind }, s.name))),
+        note ? h('span', { class: 'note-line' }, note.split('\n')[0]) : null,
+        runStart
+          ? h(
+              'span',
+              {
+                class: 'strip',
+                style: {
+                  background: shift.color,
+                  color: inkOn(shift.color),
+                  right: `calc(${-(span - 1)} * (100% + 1px) + 6px)`,
+                },
+              },
+              h('span', null, shift.name, h('small', null, shiftTime(shift))),
+            )
+          : null,
+      );
+      grid.append(cell);
+    }
+  }
+
+  const specialList = [];
+  for (let i = 1; i <= daysInMonth(y, m); i++) {
+    const d = day(y, m, i);
+    for (const s of specialDaysOn(d)) {
+      if (s.kind === 'holiday' || data.settings.showObservances) specialList.push({ d, ...s });
+    }
+  }
+
+  clear(
+    root,
+    grid,
+    specialList.length
+      ? h(
+          'ul',
+          { class: 'month-specials' },
+          specialList.map((s) => h('li', { class: s.kind }, h('b', null, `${s.d.getDate()}.`), s.name)),
+        )
+      : null,
+  );
+}
+
+/** Year: one row per month, one column per day of month. */
+export function renderYear(root) {
+  const { data, ui } = state;
+  const y = ui.cursor.getFullYear();
+  const now = today();
+  const table = h('div', { class: 'year' });
+  table.append(h('div', { class: 'year-corner' }));
+  for (let i = 1; i <= 31; i++) table.append(h('div', { class: 'year-head' }, i));
+
+  for (let m = 0; m < 12; m++) {
+    table.append(
+      h('button', {
+        class: 'year-month',
+        onclick: () => {
+          ui.cursor = day(y, m, 1);
+          ui.view = 'month';
+          data.settings.view = 'month';
+          commit();
+        },
+      }, capitalize(MONTHS[m])),
+    );
+    const dim = daysInMonth(y, m);
+    for (let i = 1; i <= 31; i++) {
+      if (i > dim) {
+        table.append(h('div', { class: 'yc empty' }));
+        continue;
+      }
+      const d = day(y, m, i);
+      const shift = shiftFor(data, ui.team, d);
+      const wd = weekdayIndex(d);
+      table.append(
+        h(
+          'button',
+          {
+            class: [
+              'yc',
+              isRedDay(d) && 'red',
+              wd >= 5 && 'weekend',
+              sameDay(d, now) && 'is-today',
+              sameDay(d, ui.selected) && 'is-selected',
+              data.notes[toKey(d)] && 'has-note',
+            ].filter(Boolean).join(' '),
+            dataset: { date: toKey(d) },
+            style: shift ? { background: shift.color, color: inkOn(shift.color) } : null,
+            'aria-label': `${formatLong(d)}${shift ? `, ${shift.name}` : ', fri'}`,
+          },
+          h('span', { class: 'wd' }, 'MTOTFLS'[wd]),
+          i,
+        ),
+      );
+    }
+  }
+  clear(root, table);
+}
+
+/** Content for the hover card: every team's shift that day, friends, red days, note. */
+export function dayCard(d) {
+  const { data } = state;
+  const specials = specialDaysOn(d);
+  const note = data.notes[toKey(d)];
+  return h(
+    'div',
+    null,
+    h('div', { class: 'tip-date' }, capitalize(formatLong(d))),
+    specials.length ? h('div', { class: 'tip-specials' }, specials.map((s) => h('span', { class: s.kind }, s.name))) : null,
+    h(
+      'table',
+      { class: 'tip-roster' },
+      dayRoster(data, d).map(({ team, shift }) => {
+        const friends = data.friends.filter((f) => f.team === team.id).map((f) => f.name);
+        return h(
+          'tr',
+          { class: team.id === state.ui.team ? 'current' : '' },
+          h('th', null, team.name),
+          h('td', null, shift ? h('span', { class: 'dot', style: { background: shift.color } }) : null, shift ? shift.name : 'Fri'),
+          h('td', { class: 'tip-friends' }, friends.join(', ')),
+        );
+      }),
+    ),
+    note ? h('p', { class: 'tip-note' }, note) : null,
+  );
+}
+
+export function statusFor(d) {
+  const team = teamById(state.ui.team);
+  const shift = shiftFor(state.data, state.ui.team, d);
+  if (!team) return '';
+  return `${team.name} har ${shift ? shift.name.toLowerCase() : 'fri'} ${formatLong(d)}`;
+}

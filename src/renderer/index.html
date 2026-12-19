@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skiftplan</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header id="bar" class="bar"></header>
+  <aside id="left" class="side left"></aside>
+  <main id="main"></main>
+  <aside id="right" class="side right"></aside>
+  <footer class="status">
+    <span id="hover-info"></span>
+    <span id="on-duty"></span>
+  </footer>
+  <div id="tip" class="tip" hidden role="tooltip"></div>
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+  <dialog id="dlg"></dialog>
+  <div id="print-root"></div>
+</body>
+</html>

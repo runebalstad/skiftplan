@@ -1,0 +1,351 @@
+'use strict';
+
+const { app, BrowserWindow, ipcMain, dialog, net, protocol, shell, Menu, screen } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+const { execFile } = require('node:child_process');
+
+const ROOT = __dirname; // src/
+const USER_AGENT = `Skiftplan/${app.getVersion()} (desktop shift calendar)`;
+
+// --- Where data lives -------------------------------------------------------
+// --portable (or the Windows portable build) keeps everything next to the
+// program, which is handy on a USB stick.
+function dataDirectory() {
+  if (process.env.SKIFTPLAN_DATA_DIR) return process.env.SKIFTPLAN_DATA_DIR;
+  const portableWin = process.env.PORTABLE_EXECUTABLE_DIR;
+  const portableFlag = process.argv.includes('--portable');
+  if (portableWin) return path.join(portableWin, 'Skiftplan-data');
+  if (portableFlag) {
+    const base = process.env.APPIMAGE ? path.dirname(process.env.APPIMAGE) : path.dirname(process.execPath);
+    return path.join(base, 'Skiftplan-data');
+  }
+  return app.getPath('userData');
+}
+
+let DATA_DIR;
+const dataFile = () => path.join(DATA_DIR, 'skiftplan.json');
+const windowFile = () => path.join(DATA_DIR, 'window.json');
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeAtomic(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text, 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+// Norwegian date and time formats in inputs, whatever the system language is.
+app.commandLine.appendSwitch('lang', 'nb');
+
+// --- Serving the interface --------------------------------------------------
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
+]);
+
+function serveApp(req) {
+  const { pathname } = new URL(req.url);
+  const target = path.resolve(ROOT, '.' + decodeURIComponent(pathname));
+  const rel = path.relative(ROOT, target);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || rel.startsWith('main.cjs')) {
+    return new Response('Not found', { status: 404 });
+  }
+  return net.fetch(pathToFileURL(target).toString());
+}
+
+// --- Development screenshots ---------------------------------------------------
+// SKIFTPLAN_SHOTS='{"dir":"/tmp/x","steps":[{"name":"month","js":"..."}]}' renders
+// offscreen, runs each step's JavaScript, saves a PNG and quits.
+const SHOTS = (() => {
+  try {
+    return process.env.SKIFTPLAN_SHOTS ? JSON.parse(process.env.SKIFTPLAN_SHOTS) : null;
+  } catch {
+    return null;
+  }
+})();
+
+async function takeShots(w) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1200);
+  for (const step of SHOTS.steps || []) {
+    if (step.js) await w.webContents.executeJavaScript(step.js, true).catch((e) => console.error(step.name, e));
+    await wait(step.wait || 700);
+    if (step.pdf) {
+      const pdf = await w.webContents.printToPDF({ landscape: true, pageSize: 'A4', printBackground: true });
+      fs.writeFileSync(path.join(SHOTS.dir, `${step.name}.pdf`), pdf);
+      continue;
+    }
+    const img = await w.webContents.capturePage();
+    fs.writeFileSync(path.join(SHOTS.dir, `${step.name}.png`), img.toPNG());
+  }
+}
+
+// --- Window -----------------------------------------------------------------
+let win;
+
+function createWindow() {
+  const saved = readJson(windowFile()) || {};
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  win = new BrowserWindow({
+    width: Math.min(saved.width || 1320, area.width),
+    height: Math.min(saved.height || 840, area.height),
+    x: saved.x,
+    y: saved.y,
+    minWidth: 980,
+    minHeight: 640,
+    show: false,
+    ...(SHOTS ? { width: SHOTS.width || 1400, height: SHOTS.height || 880, x: undefined, y: undefined } : {}),
+    backgroundColor: '#E9EDF0',
+    title: 'Skiftplan',
+    icon: path.join(ROOT, 'renderer', 'icon.png'),
+    webPreferences: {
+      preload: path.join(ROOT, 'preload.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      offscreen: !!SHOTS,
+    },
+  });
+  if (saved.maximized) win.maximize();
+  if (SHOTS) {
+    win.webContents.on('console-message', (e) => {
+      if (e.level === 'error' || e.level === 'warning') console.log(`[renderer ${e.level}] ${e.message}`);
+    });
+    win.webContents.once('did-finish-load', () => takeShots(win).finally(() => app.quit()));
+  } else {
+    win.once('ready-to-show', () => win.show());
+  }
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('app://')) e.preventDefault();
+  });
+
+  win.on('close', () => {
+    if (SHOTS) return;
+    try {
+      writeAtomic(windowFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }));
+    } catch {
+      /* window position is a convenience only */
+    }
+  });
+
+  win.loadURL('app://skiftplan/renderer/index.html');
+}
+
+// --- IPC: data --------------------------------------------------------------
+ipcMain.handle('data:load', () => ({ data: readJson(dataFile()), dir: DATA_DIR }));
+
+ipcMain.handle('data:save', (_e, data) => {
+  const text = JSON.stringify(data, null, 2);
+  if (fs.existsSync(dataFile())) fs.copyFileSync(dataFile(), `${dataFile()}.bak`);
+  writeAtomic(dataFile(), text);
+  return true;
+});
+
+ipcMain.handle('data:export', async (_e, data) => {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Eksporter',
+    defaultPath: path.join(app.getPath('documents'), `skiftplan-${stamp}.json`),
+    filters: [{ name: 'Skiftplan', extensions: ['json'] }],
+  });
+  if (canceled || !filePath) return null;
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+  return filePath;
+});
+
+ipcMain.handle('data:import', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Importer',
+    properties: ['openFile'],
+    filters: [{ name: 'Skiftplan', extensions: ['json'] }],
+  });
+  if (canceled || !filePaths[0]) return null;
+  const stat = fs.statSync(filePaths[0]);
+  if (stat.size > 5 * 1024 * 1024) throw new Error('Filen er for stor til å være en Skiftplan-eksport.');
+  return JSON.parse(fs.readFileSync(filePaths[0], 'utf8'));
+});
+
+ipcMain.handle('data:openFolder', () => shell.openPath(DATA_DIR));
+
+// --- IPC: network -----------------------------------------------------------
+const weatherCache = new Map();
+
+ipcMain.handle('weather:get', async (_e, lat, lon) => {
+  const la = Number(lat).toFixed(4);
+  const lo = Number(lon).toFixed(4);
+  const key = `${la},${lo}`;
+  const hit = weatherCache.get(key);
+  if (hit && Date.now() - hit.at < 30 * 60 * 1000) return hit.body;
+  const res = await net.fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${la}&lon=${lo}`, {
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(`Meteorologisk institutt svarte ${res.status}`);
+  const body = await res.json();
+  weatherCache.set(key, { at: Date.now(), body });
+  return body;
+});
+
+ipcMain.handle('geo:search', async (_e, query) => {
+  const q = String(query || '').trim().slice(0, 120);
+  if (!q) return [];
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=nb&q=${encodeURIComponent(q)}`;
+  const res = await net.fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+  if (!res.ok) throw new Error(`Stedssøket svarte ${res.status}`);
+  const list = await res.json();
+  return list.map((p) => ({ name: p.display_name, lat: Number(p.lat), lon: Number(p.lon) }));
+});
+
+ipcMain.handle('open:external', (_e, url) => {
+  if (typeof url === 'string' && /^https:\/\//.test(url)) shell.openExternal(url);
+});
+
+// --- IPC: print and PDF -----------------------------------------------------
+ipcMain.handle('print:dialog', () =>
+  new Promise((resolve) => win.webContents.print({ printBackground: true }, (ok, reason) => resolve({ ok, reason }))),
+);
+
+ipcMain.handle('print:pdf', async (_e, opts = {}) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Lagre som PDF',
+    defaultPath: path.join(app.getPath('documents'), `${opts.name || 'skiftplan'}.pdf`),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }],
+  });
+  if (canceled || !filePath) return null;
+  const pdf = await win.webContents.printToPDF({
+    landscape: !!opts.landscape,
+    pageSize: 'A4',
+    printBackground: true,
+    margins: { marginType: 'custom', top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 },
+  });
+  fs.writeFileSync(filePath, pdf);
+  return filePath;
+});
+
+// --- IPC: wallpaper ---------------------------------------------------------
+ipcMain.handle('wallpaper:pickImage', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Velg bilde',
+    properties: ['openFile'],
+    filters: [{ name: 'Bilder', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp'] }],
+  });
+  if (canceled || !filePaths[0]) return null;
+  const file = filePaths[0];
+  if (fs.statSync(file).size > 60 * 1024 * 1024) throw new Error('Bildet er større enn 60 MB.');
+  const ext = path.extname(file).slice(1).toLowerCase().replace('jpg', 'jpeg');
+  return { name: path.basename(file), url: `data:image/${ext};base64,${fs.readFileSync(file).toString('base64')}` };
+});
+
+ipcMain.handle('wallpaper:screen', () => {
+  const d = screen.getPrimaryDisplay();
+  return { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
+});
+
+function pngFromDataUrl(dataUrl) {
+  const m = /^data:image\/png;base64,(.+)$/.exec(String(dataUrl));
+  if (!m) throw new Error('Ugyldig bilde.');
+  return Buffer.from(m[1], 'base64');
+}
+
+ipcMain.handle('wallpaper:save', async (_e, dataUrl) => {
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Lagre bakgrunnsbilde',
+    defaultPath: path.join(app.getPath('pictures'), 'skiftplan-bakgrunn.png'),
+    filters: [{ name: 'PNG', extensions: ['png'] }],
+  });
+  if (canceled || !filePath) return null;
+  fs.writeFileSync(filePath, pngFromDataUrl(dataUrl));
+  return filePath;
+});
+
+function run(cmd, args, env) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { env: { ...process.env, ...env }, timeout: 15000, windowsHide: true }, (err) => resolve(!err));
+  });
+}
+
+function which(cmd) {
+  const dirs = (process.env.PATH || '').split(path.delimiter);
+  return dirs.some((d) => {
+    try {
+      fs.accessSync(path.join(d, cmd), fs.constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+async function applyWallpaper(file) {
+  if (process.platform === 'win32') {
+    const script =
+      'Add-Type -TypeDefinition \'using System.Runtime.InteropServices; public class W { [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d); }\';' +
+      '[W]::SystemParametersInfo(20, 0, $env:SKIFTPLAN_WALLPAPER, 3) | Out-Null';
+    return run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { SKIFTPLAN_WALLPAPER: file });
+  }
+  if (process.platform === 'linux') {
+    const desktop = (process.env.XDG_CURRENT_DESKTOP || '').toLowerCase();
+    const uri = pathToFileURL(file).toString();
+    if (desktop.includes('kde') && which('plasma-apply-wallpaperimage')) return run('plasma-apply-wallpaperimage', [file]);
+    if ((desktop.includes('gnome') || desktop.includes('unity') || desktop.includes('budgie')) && which('gsettings')) {
+      const a = await run('gsettings', ['set', 'org.gnome.desktop.background', 'picture-uri', uri]);
+      await run('gsettings', ['set', 'org.gnome.desktop.background', 'picture-uri-dark', uri]);
+      return a;
+    }
+    if (desktop.includes('xfce') && which('xfconf-query')) {
+      return run('xfconf-query', ['-c', 'xfce4-desktop', '-p', '/backdrop/screen0/monitor0/workspace0/last-image', '-s', file]);
+    }
+    if (which('swww')) return run('swww', ['img', file]);
+    if (which('swaybg')) {
+      await run('pkill', ['-x', 'swaybg']);
+      const { spawn } = require('node:child_process');
+      const child = spawn('swaybg', ['-i', file, '-m', 'fill'], { detached: true, stdio: 'ignore' });
+      child.unref();
+      return true;
+    }
+    if (which('feh')) return run('feh', ['--bg-fill', file]);
+  }
+  return false;
+}
+
+ipcMain.handle('wallpaper:apply', async (_e, dataUrl) => {
+  const file = path.join(DATA_DIR, 'skiftplan-bakgrunn.png');
+  writeAtomic(file, pngFromDataUrl(dataUrl));
+  const ok = await applyWallpaper(file);
+  return { ok, file };
+});
+
+// --- Lifecycle --------------------------------------------------------------
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
+    DATA_DIR = dataDirectory();
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    Menu.setApplicationMenu(null);
+    protocol.handle('app', serveApp);
+    createWindow();
+  });
+
+  app.on('window-all-closed', () => app.quit());
+}

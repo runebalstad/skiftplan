@@ -1,0 +1,121 @@
+import { addDays, toKey, day, isValidKey } from './dates.js';
+import { cleanPattern } from './shifts.js';
+
+export const DATA_VERSION = 1;
+
+/**
+ * Example rotation: five teams on a ten-day cycle, two days on each shift
+ * followed by four off. Offsetting the teams by two days gives exactly one
+ * team per shift every day. Users replace this with their own plan.
+ */
+export function defaultData() {
+  const base = day(2026, 0, 5);
+  const pattern = 'FFEENN----';
+  const teams = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({
+    id,
+    name: `${id}-skift`,
+    pattern,
+    anchor: toKey(addDays(base, -2 * i)),
+  }));
+  return {
+    version: DATA_VERSION,
+    configured: false,
+    shifts: [
+      { code: 'F', name: 'Formiddag', color: '#e3be3b', start: '06:00', end: '14:00' },
+      { code: 'E', name: 'Ettermiddag', color: '#3f63bf', start: '14:00', end: '22:00' },
+      { code: 'N', name: 'Natt', color: '#5e4e9e', start: '22:00', end: '06:00' },
+    ],
+    teams,
+    myTeam: 'A',
+    friends: [],
+    countdowns: [],
+    notes: {},
+    settings: {
+      view: 'month',
+      showObservances: true,
+      showNamedays: true,
+      location: null,
+    },
+  };
+}
+
+const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
+const color = (v, fallback) => (/^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
+const time = (v, fallback) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback);
+let idCounter = 0;
+export const newId = () => `${Date.now().toString(36)}${(idCounter++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/**
+ * Validates data loaded from disk or an import file and fills gaps with
+ * defaults, so a damaged or older file never crashes the app.
+ */
+export function normalize(raw) {
+  const def = defaultData();
+  if (!raw || typeof raw !== 'object') return def;
+
+  const shifts = Array.isArray(raw.shifts)
+    ? raw.shifts
+        .filter((s) => s && /^[A-Z0-9]$/i.test(s.code) && s.code !== '-')
+        .map((s) => ({
+          code: s.code.toUpperCase(),
+          name: str(s.name, 40) || s.code.toUpperCase(),
+          color: color(s.color, '#888888'),
+          start: time(s.start, '00:00'),
+          end: time(s.end, '00:00'),
+        }))
+    : def.shifts;
+
+  const teams = Array.isArray(raw.teams)
+    ? raw.teams
+        .filter((t) => t && typeof t.id === 'string' && t.id)
+        .map((t) => ({
+          id: str(t.id, 20),
+          name: str(t.name, 40) || t.id,
+          pattern: cleanPattern(str(t.pattern, 400)),
+          anchor: isValidKey(t.anchor) ? t.anchor : def.teams[0].anchor,
+        }))
+    : def.teams;
+
+  const friends = Array.isArray(raw.friends)
+    ? raw.friends
+        .filter((f) => f && str(f.name))
+        .map((f) => ({ id: str(f.id, 40) || newId(), name: str(f.name, 60), team: str(f.team, 20) }))
+    : [];
+
+  const countdowns = Array.isArray(raw.countdowns)
+    ? raw.countdowns
+        .filter((c) => c && str(c.name) && isValidKey(c.date))
+        .map((c) => ({ id: str(c.id, 40) || newId(), name: str(c.name, 80), date: c.date, repeat: !!c.repeat, show: c.show !== false }))
+    : [];
+
+  const notes = {};
+  if (raw.notes && typeof raw.notes === 'object') {
+    for (const [k, v] of Object.entries(raw.notes)) {
+      if (isValidKey(k) && typeof v === 'string' && v.trim()) notes[k] = v.slice(0, 2000);
+    }
+  }
+
+  const s = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
+  const loc = s.location;
+  const location =
+    loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lon) && Math.abs(loc.lat) <= 90 && Math.abs(loc.lon) <= 180
+      ? { name: str(loc.name, 120), lat: loc.lat, lon: loc.lon }
+      : null;
+
+  return {
+    version: DATA_VERSION,
+    configured: !!raw.configured,
+    shifts: shifts.length ? shifts : def.shifts,
+    teams: teams.length ? teams : def.teams,
+    myTeam: teams.some((t) => t.id === raw.myTeam) ? raw.myTeam : (teams[0] || def.teams[0]).id,
+    friends,
+    countdowns,
+    notes,
+    settings: {
+      view: s.view === 'year' ? 'year' : 'month',
+      showObservances: s.showObservances !== false,
+      showNamedays: s.showNamedays !== false,
+      location,
+    },
+  };
+}
