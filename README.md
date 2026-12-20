@@ -124,17 +124,7 @@ npm run ios       # åpner Xcode (krever Mac)
 
 Nettappen (PWA) bygges med `node mobile/build-www.mjs --web <mappe>`. Kalender-videresenderen for nettappen ligger i `tools/web/`.
 
-Pakker til butikkene:
-
-| Butikk | Hvordan |
-|---|---|
-| Google Play | Signert `.aab`, se `store/play/README.md` |
-| Microsoft Store | GitHub Actions-jobben **Microsoft Store-pakke** bygger MSIX på Windows, se `store/msstore/README.md` |
-| Flathub | Flatpak-oppskrift i `packaging/flatpak/` (bygges fra kildekoden uten nett) |
-| F-Droid | Utkast i `packaging/fdroid/` og butikktekst i `fastlane/` |
-| iPhone (sidelasting) | GitHub Actions-jobben **iPhone-app (usignert IPA)** bygger på macOS |
-
-Ikoner lages med `python3 tools/icons/make-icons.py`. Bidrag er velkomne, se [CONTRIBUTING.md](CONTRIBUTING.md).
+Bidrag er velkomne, se [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Lisens og kilder
 
