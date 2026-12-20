@@ -245,10 +245,11 @@
       <div class="dl">
         <h3>Windows</h3>
         <table class="files">
+          <tr><td><a href="https://apps.microsoft.com/detail/9MXGK0R99D6L">Microsoft Store</a></td><td>Signert av Microsoft og oppdateres automatisk.</td><td class="size"></td></tr>
           <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-oppsett.exe">Installasjonsprogram</a></td><td>Dobbeltklikk og følg veiviseren.</td><td class="size">122 MB</td></tr>
           <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-portable.exe">Uten installasjon</a></td><td>Lagrer alt i en mappe ved siden av programmet.</td><td class="size">111 MB</td></tr>
         </table>
-        <p class="note">Filene er ikke signert, så Windows SmartScreen spør første gang. Velg «Mer informasjon» og «Kjør likevel».</p>
+        <p class="note">Filene fra GitHub er ikke signert, så Windows SmartScreen spør første gang. Velg «Mer informasjon» og «Kjør likevel».</p>
 
         <h3>Android</h3>
         <table class="files">
@@ -272,7 +273,7 @@
         </table>
         <p class="note">Alle Linux-pakkene finnes også for arm64, for eksempel Raspberry Pi 4 og 5. På NixOS: <code>nix run github:runebalstad/skiftplan</code></p>
 
-        <p class="soon">Alle filer, arm64-pakker og sjekksummer ligger på <a href="https://github.com/runebalstad/skiftplan/releases/latest">GitHub</a>. Microsoft Store, Google Play og Flathub kommer.</p>
+        <p class="soon">Alle filer, arm64-pakker og sjekksummer ligger på <a href="https://github.com/runebalstad/skiftplan/releases/latest">GitHub</a>. Google Play kommer.</p>
       </div>
     </section>
   </div>
@@ -300,7 +301,7 @@
     var pick = null;
     if (/Android/i.test(ua)) pick = [base + 'skiftplan-1.0.0-android.apk', 'Last ned for Android', 'APK-fil, 2 MB'];
     else if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) pick = ['/app/', 'Åpne nettappen', 'Legg den til på Hjem-skjermen fra Safari'];
-    else if (/Windows/i.test(ua)) pick = [base + 'Skiftplan-1.0.0-oppsett.exe', 'Last ned for Windows', 'Installasjonsprogram, 122 MB'];
+    else if (/Windows/i.test(ua)) pick = ['https://apps.microsoft.com/detail/9MXGK0R99D6L', 'Hent i Microsoft Store', 'Gratis, oppdateres automatisk'];
     else if (/Linux|X11/i.test(ua)) pick = ['#last-ned', 'Last ned for Linux', 'Velg pakken for din distribusjon'];
     else if (/Macintosh/i.test(ua)) pick = ['/app/', 'Åpne nettappen', 'Det finnes ingen Mac-versjon ennå'];
     if (!pick) return;
