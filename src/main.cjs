@@ -67,7 +67,8 @@ function serveApp(req) {
 
 // --- Development screenshots ---------------------------------------------------
 // SKIFTPLAN_SHOTS='{"dir":"/tmp/x","steps":[{"name":"month","js":"..."}]}' renders
-// offscreen, runs each step's JavaScript, saves a PNG and quits.
+// offscreen, runs each step's JavaScript, saves a PNG and quits. A step with
+// "record": ms saves every frame while its JavaScript runs (store trailer).
 const SHOTS = (() => {
   try {
     return process.env.SKIFTPLAN_SHOTS ? JSON.parse(process.env.SKIFTPLAN_SHOTS) : null;
@@ -80,6 +81,30 @@ async function takeShots(w) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(1200);
   for (const step of SHOTS.steps || []) {
+    if (step.record) {
+      // Video: every painted frame as JPEG plus an ffmpeg concat list with its duration.
+      const dir = path.join(SHOTS.dir, step.name);
+      fs.mkdirSync(dir, { recursive: true });
+      const frames = [];
+      const t0 = Date.now();
+      const onPaint = (_e, _dirty, img) => frames.push({ t: Date.now() - t0, jpg: img.toJPEG(94) });
+      w.webContents.setFrameRate(30);
+      w.webContents.on('paint', onPaint);
+      w.webContents.invalidate();
+      if (step.js) await w.webContents.executeJavaScript(step.js, true).catch((e) => console.error(step.name, e));
+      await wait(step.record);
+      w.webContents.off('paint', onPaint);
+      const end = Date.now() - t0;
+      let list = '';
+      frames.forEach((f, i) => {
+        const file = `${String(i).padStart(5, '0')}.jpg`;
+        fs.writeFileSync(path.join(dir, file), f.jpg);
+        list += `file '${file}'\nduration ${(((frames[i + 1]?.t ?? end) - f.t) / 1000).toFixed(3)}\n`;
+      });
+      if (frames.length) list += `file '${String(frames.length - 1).padStart(5, '0')}.jpg'\n`;
+      fs.writeFileSync(path.join(dir, 'list.txt'), list);
+      continue;
+    }
     if (step.js) await w.webContents.executeJavaScript(step.js, true).catch((e) => console.error(step.name, e));
     await wait(step.wait || 700);
     if (step.pdf) {

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8">
+<!-- Microsoft Store art. ?kind=poster|box|hero|intro|outro&style=arcs|buer, rendered by msstore.mjs.
+     The stripes are the real 6-skift rotation, one row per team. -->
+<style>
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url(../../src/renderer/fonts/barlow-condensed-latin-600-normal.woff2); }
+  @font-face { font-family: Barlow; font-weight: 500; src: url(../../src/renderer/fonts/barlow-latin-500-normal.woff2); }
+  html, body { margin: 0; overflow: hidden; }
+  body { position: relative; background: #E9EDF0; font-family: Barlow, sans-serif; color: #1B2836; }
+  .rows { position: absolute; left: 0; right: 0; overflow: hidden; }
+  .row { position: absolute; left: 0; height: var(--h); }
+  .row i { position: absolute; top: 0; height: 100%; border-radius: calc(var(--h) / 2); }
+  .brand { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .brand img { display: block; }
+  h1 { margin: 0; font: 600 var(--title)/0.9 'Barlow Condensed', sans-serif; letter-spacing: -0.01em; }
+  p { margin: 0; font-size: var(--tag); color: #4A5868; }
+  .disc { position: absolute; border-radius: 50%; background: #E9EDF0; display: grid; place-items: center; }
+</style></head>
+<body>
+<script type="module">
+  import { SIX_SHIFT_PATTERN } from '../../src/lib/store.js';
+  const COLORS = { F: '#E9E624', E: '#283989', N: '#D31B10' };
+  const OFFSETS = [0, 14, 28, 42, 56, 70];
+  const q = new URLSearchParams(location.search);
+  const kind = q.get('kind') || 'hero';
+  const ART = `../icons/art-${q.get('style') || 'arcs'}.png`;
+  const SIZES = { poster: [1440, 2160], box: [2160, 2160], hero: [3840, 2160], intro: [1920, 1080], outro: [1920, 1080] };
+  const [W, H] = SIZES[kind];
+  document.body.style.width = `${W}px`;
+  document.body.style.height = `${H}px`;
+  const el = (tag, attrs = {}) => Object.assign(document.createElement(tag), attrs);
+
+  // Rotation stripes: consecutive days on the same shift become one pill, as in the app.
+  function rows({ top, bottom, count, pitch, height, day, gap, start = 0 }) {
+    const box = el('div', { className: 'rows' });
+    Object.assign(box.style, { top: `${top}px`, height: `${bottom - top}px` });
+    box.style.setProperty('--h', `${height}px`);
+    const days = Math.ceil(W / day) + 2;
+    for (let r = 0; r < count; r++) {
+      const row = el('div', { className: 'row' });
+      row.style.top = `${r * pitch}px`;
+      const first = start + OFFSETS[r % 6] + r * 5;
+      let run = null;
+      for (let d = -1; d <= days; d++) {
+        const code = SIX_SHIFT_PATTERN[(((first + d) % 84) + 84) % 84];
+        if (run && run.code === code) { run.len++; continue; }
+        if (run && COLORS[run.code]) {
+          const pill = el('i');
+          Object.assign(pill.style, { left: `${run.at * day + gap / 2}px`, width: `${run.len * day - gap}px`, background: COLORS[run.code] });
+          row.append(pill);
+        }
+        run = { code, at: d, len: 1 };
+      }
+      box.append(row);
+    }
+    document.body.append(box);
+  }
+
+  function brand({ top, icon, title, tag, extra, gap }) {
+    const b = el('div', { className: 'brand' });
+    Object.assign(b.style, { top: `${top}px`, left: 0, right: 0 });
+    b.style.setProperty('--title', `${title}px`);
+    b.style.setProperty('--tag', `${tag}px`);
+    const img = el('img', { src: ART, alt: '' });
+    Object.assign(img.style, { width: `${icon}px`, marginBottom: `${gap}px` });
+    const t = el('h1', { textContent: 'Skiftplan' });
+    const p = el('p', { textContent: 'Turnus og varsel før vakt' });
+    p.style.marginTop = `${tag * 0.5}px`;
+    b.append(img, t, p);
+    if (extra) {
+      const x = el('p', { textContent: extra });
+      Object.assign(x.style, { marginTop: `${tag * 1.2}px`, fontSize: `${tag * 0.8}px` });
+      b.append(x);
+    }
+    document.body.append(b);
+  }
+
+  if (kind === 'hero') {
+    // No text and no app UI (Store rule): the rotation itself, with the icon in the middle.
+    document.body.style.background = '#1B2836';
+    rows({ top: -60, bottom: H + 60, count: 10, pitch: 232, height: 132, day: 92, gap: 22, start: 9 });
+    const size = 1180;
+    const disc = el('div', { className: 'disc' });
+    Object.assign(disc.style, { width: `${size}px`, height: `${size}px`, left: `${(W - size) / 2}px`, top: `${H * 0.42 - size / 2}px`,
+      boxShadow: '0 0 0 70px #1B2836' });
+    const img = el('img', { src: ART, alt: '' });
+    img.style.width = `${size * 0.74}px`;
+    disc.append(img);
+    document.body.append(disc);
+  } else if (kind === 'poster') {
+    brand({ top: 190, icon: 760, title: 250, tag: 70, gap: 70 });
+    rows({ top: 1520, bottom: H, count: 4, pitch: 160, height: 92, day: 62, gap: 16, start: 3 });
+  } else if (kind === 'box') {
+    brand({ top: 150, icon: 820, title: 270, tag: 76, gap: 70 });
+    rows({ top: 1540, bottom: H, count: 4, pitch: 160, height: 92, day: 66, gap: 16, start: 3 });
+  } else {
+    brand({ top: kind === 'outro' ? 120 : 170, icon: 360, title: 170, tag: 50, gap: 40,
+      extra: kind === 'outro' ? 'Gratis. Ingen innlogging, ingen reklame.' : '' });
+    rows({ top: 968, bottom: H, count: 1, pitch: 80, height: 56, day: 44, gap: 12, start: 3 });
+  }
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  document.title = 'klar';
+</script>
+</body></html>
