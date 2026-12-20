@@ -1,4 +1,4 @@
-# Flatpak for Flathub. Built from source without network: npm and Electron
+# Flatpak, built from source without network: npm and Electron
 # downloads come from generated-sources.json, made with flatpak-node-generator:
 #   flatpak-node-generator npm package-lock.json -o packaging/flatpak/generated-sources.json
 # Local build and test:

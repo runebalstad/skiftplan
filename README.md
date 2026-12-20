@@ -35,7 +35,7 @@ Alle Linux-pakker finnes for `x86_64` og `arm64` (Raspberry Pi 4/5, ARM-bærbare
 
 | Plattform | Hvor |
 |---|---|
-| **Linux** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Flathub er på vei. |
+| **Linux** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). |
 | **Windows** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Microsoft Store er på vei. |
 | **Android** | APK under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Google Play og F-Droid er på vei. |
 | **iPhone** | Nettapp på [skiftplan.runeball.no/app](https://skiftplan.runeball.no/app/), eller `.ipa` under [Releases](https://github.com/runebalstad/skiftplan/releases/latest) for sidelasting. |
@@ -129,7 +129,7 @@ Pakker til butikkene:
 |---|---|
 | Google Play | Signert `.aab`, se `store/play/README.md` |
 | Microsoft Store | GitHub Actions-jobben **Microsoft Store-pakke** bygger MSIX på Windows, se `store/msstore/README.md` |
-| Flathub | Flatpak-oppskrift i `packaging/flatpak/` (bygges fra kildekoden uten nett) |
+| Flatpak | Flatpak-oppskrift i `packaging/flatpak/` (bygges fra kildekoden uten nett) |
 | F-Droid | Utkast i `packaging/fdroid/` og butikktekst i `fastlane/` |
 | iPhone (sidelasting) | GitHub Actions-jobben **iPhone-app (usignert IPA)** bygger på macOS |
 
