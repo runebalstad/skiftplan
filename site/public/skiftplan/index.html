@@ -3,21 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skiftplan</title>
+<title>Skiftplan: skiftkalender for Linux, Windows, Android og iPhone</title>
+<meta name="description" content="Skiftkalender for deg som går skift. Ser hvilket lag som går når, varsler før vakt og henter inn kalendere. Gratis, uten innlogging og sporing.">
+<link rel="icon" href="media/ikon.png">
+<meta property="og:title" content="Skiftplan">
+<meta property="og:description" content="Skiftkalender for deg som går skift. For Linux, Windows, Android og iPhone.">
+<meta property="og:image" content="https://skiftplan.runeball.no/media/trailer-poster.jpg">
 <style>
-  body { max-width: 640px; margin: 64px auto; padding: 0 20px; font: 18px/1.55 system-ui, sans-serif; color: #1B2836; }
-  h1 { font-size: 40px; margin: 0 0 8px; }
+  @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(fonts/barlow-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); }
+
+  /* Samme fargekode som i appen: gul formiddag, blå ettermiddag, rød natt. */
+  :root {
+    --board: #E9EDF0;
+    --sheet: #FFFFFF;
+    --ink: #1B2836;
+    --ink-2: #566474;
+    --rule: #C7D0D8;
+    --morning: #E9E624;
+    --evening: #283989;
+    --night: #D31B10;
+    --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--board);
+    color: var(--ink);
+    font: 400 18px/1.55 Barlow, system-ui, sans-serif;
+  }
+  img, video { display: block; max-width: 100%; height: auto; }
+  a { color: var(--evening); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header.top { padding: 22px 0; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 700 26px/1 var(--cond); }
+  .brand img { width: 34px; height: 34px; }
+
+  .hero { padding: 40px 0 28px; }
+  h1 {
+    font: 700 clamp(46px, 7.4vw, 86px)/0.98 var(--cond);
+    letter-spacing: -0.01em;
+    margin: 0 0 20px;
+    max-width: 15ch;
+  }
+  .lead { font-size: 21px; max-width: 34em; margin: 0 0 28px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+  .btn {
+    display: inline-block;
+    background: var(--ink);
+    color: #fff;
+    text-decoration: none;
+    font: 600 20px/1 var(--cond);
+    letter-spacing: 0.01em;
+    padding: 16px 24px;
+    border-radius: 6px;
+  }
+  .btn:hover { background: var(--evening); }
+  .btn small { display: block; font: 400 14px/1.3 Barlow, sans-serif; opacity: 0.8; margin-top: 4px; letter-spacing: 0; }
+  .meta { font-size: 15px; color: var(--ink-2); margin: 16px 0 0; }
+
+  /* Turnusstripen: tolv dager av en 6-skiftsturnus, som teip på vaktplanen */
+  .rota { margin: 36px 0 0; }
+  .rota-days, .rota-tape { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+  .rota-days { font: 600 15px/1 var(--cond); color: var(--ink-2); margin-bottom: 8px; }
+  .rota-days span { padding-left: 4px; }
+  .rota-days .sun { color: var(--night); }
+  .tape {
+    height: 34px; border-radius: 6px;
+    font: 600 15px/34px var(--cond); padding: 0 10px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .tape.f { background: var(--morning); color: var(--ink); }
+  .tape.e { background: var(--evening); color: #fff; }
+  .tape.n { background: var(--night); color: #fff; }
+  .tape { grid-column: span 2; }
+  .tape span { font-weight: 500; opacity: 0.75; margin-left: 6px; }
+  .tape.off { grid-column: span 1; border: 1px dashed var(--rule); color: var(--ink-2); font-weight: 500; }
+  .rota-legend { margin: 10px 0 0; font-size: 15px; color: var(--ink-2); }
+
+  .shot { margin: 48px 0 0; }
+  .shot img { border-radius: 10px; box-shadow: 0 1px 0 var(--rule), 0 18px 40px -24px rgba(27, 40, 54, 0.45); background: var(--sheet); }
+
+  section { padding: 72px 0 0; }
+  h2 { font: 700 40px/1.05 var(--cond); margin: 0 0 18px; }
+  h3 { font: 600 24px/1.15 var(--cond); margin: 0 0 6px; }
   p { margin: 0 0 14px; }
-  h2 { font-size: 22px; margin: 32px 0 8px; }
-  a { color: #283989; }
+
+  .features { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px 48px; }
+  .features li { padding-left: 18px; border-left: 4px solid var(--rule); }
+  .features li:nth-child(3n+1) { border-left-color: var(--morning); }
+  .features li:nth-child(3n+2) { border-left-color: var(--evening); }
+  .features li:nth-child(3n+3) { border-left-color: var(--night); }
+  .features p { color: var(--ink-2); margin: 0; font-size: 17px; }
+
+  .video { margin: 0; }
+  .video video { width: 100%; border-radius: 10px; background: #000; }
+  .video figcaption { font-size: 15px; color: var(--ink-2); margin-top: 10px; }
+
+  .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .gallery figure { margin: 0; }
+  .gallery img { border-radius: 8px; background: var(--sheet); box-shadow: 0 1px 0 var(--rule); }
+  .gallery figcaption { font-size: 16px; margin-top: 10px; color: var(--ink-2); }
+  .gallery figcaption b { color: var(--ink); font-weight: 600; }
+
+  .phone { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: center; }
+  .phone img { border-radius: 26px; box-shadow: 0 0 0 6px var(--ink); width: 220px; }
+  .phone p { max-width: 36em; }
+
+  .dl { background: var(--sheet); border-radius: 12px; padding: 36px 36px 28px; margin-top: 8px; }
+  .dl h3 { margin-top: 28px; }
+  .dl h3:first-child { margin-top: 0; }
+  .files { width: 100%; border-collapse: collapse; font-size: 17px; }
+  .files td { padding: 9px 12px 9px 0; border-top: 1px solid var(--rule); vertical-align: top; }
+  .files tr:first-child td { border-top: 0; }
+  .files td:first-child { width: 34%; }
+  .files .size { color: var(--ink-2); white-space: nowrap; text-align: right; padding-right: 0; width: 80px; }
+  .files code { font: 500 14px/1.5 ui-monospace, 'DejaVu Sans Mono', monospace; background: var(--board); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+  .note { font-size: 15px; color: var(--ink-2); margin: 10px 0 0; }
+  .soon { margin: 28px 0 0; font-size: 16px; color: var(--ink-2); }
+
+  footer { margin: 96px 0 0; padding: 28px 0 48px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; }
+  footer p { margin: 0 0 6px; }
+
+  @media (max-width: 860px) {
+    .features, .gallery, .phone { grid-template-columns: minmax(0, 1fr); }
+    .phone img { width: 200px; }
+    .dl { padding: 24px 18px 18px; }
+    .files td:first-child { width: auto; }
+    .rota-days, .rota-tape { grid-template-columns: repeat(7, 1fr); }
+    .rota-days span:nth-child(n+8), .rota-tape .tape:nth-child(n+5) { display: none; }
+    .tape span { display: none; }
+    .tape { font-size: 13px; padding: 0 6px; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 17px; }
+    .lead { font-size: 19px; }
+    h2 { font-size: 34px; }
+    .files .size { display: none; }
+    .files tr { display: block; padding: 8px 0; border-top: 1px solid var(--rule); }
+    .files tr:first-child { border-top: 0; }
+    .files td { display: block; border: 0; padding: 2px 0; width: auto; }
+  }
 </style>
 </head>
 <body>
-<h1>Skiftplan</h1>
-<p>Skiftkalender med turnus, varsel før vakt og vaktkalender for Linux, Windows, Android og iPhone.</p>
-<p><a href="/app/">Åpne nettappen</a> (på iPhone: Del → «Legg til på Hjem-skjerm»)</p>
-<p><a href="personvern/">Personvernerklæring</a></p>
-<h2>Hjelp</h2>
-<p>Spørsmål eller noe som ikke virker? Send e-post til <a href="mailto:admin@runeball.no">admin@runeball.no</a>.</p>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="media/ikon.png" alt="" width="34" height="34">Skiftplan</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Skiftkalender for deg som går skift</h1>
+      <p class="lead">Se hvilket lag som går formiddag, ettermiddag og natt, dag for dag eller hele året, og få varsel før vakten starter. Gratis, uten innlogging og uten reklame.</p>
+      <div class="actions">
+        <a class="btn" id="primary" href="#last-ned">Last ned Skiftplan<small id="primary-note">Linux, Windows, Android og iPhone</small></a>
+        <a href="#last-ned">Alle nedlastinger</a>
+        <a href="/app/">Åpne nettappen</a>
+      </div>
+      <p class="meta">Versjon 1.0.0, desember 2026. Åpen kildekode (MIT).</p>
+
+      <div class="rota" role="img" aria-label="Eksempel på tolv dager i en 6-skiftsturnus: to dager formiddag, to dager ettermiddag, to netter og fire dager fri.">
+        <div class="rota-days" aria-hidden="true">
+          <span>ma</span><span>ti</span><span>on</span><span>to</span><span>fr</span><span>lø</span><span class="sun">sø</span>
+          <span>ma</span><span>ti</span><span>on</span><span>to</span><span>fr</span>
+        </div>
+        <div class="rota-tape" aria-hidden="true">
+          <div class="tape f">Formiddag <span>06–14</span></div>
+          <div class="tape e">Ettermiddag <span>14–22</span></div>
+          <div class="tape n">Natt <span>22–06</span></div>
+          <div class="tape off">fri</div>
+          <div class="tape off">fri</div>
+          <div class="tape off">fri</div>
+          <div class="tape off">fri</div>
+          <div class="tape f">Formiddag <span>06–14</span></div>
+        </div>
+        <p class="rota-legend">Slik ser en 6-skiftsturnus ut. Du velger laget ditt første gang, eller skriver inn din egen rotasjon.</p>
+      </div>
+    </div>
+
+    <figure class="shot">
+      <img src="media/skiftplan-desktop.png" width="1200" height="754" alt="Skiftplan med månedsvisning for desember: vaktene som fargede striper, hvilke lag som går hver dag, røde dager, venner, merknader og været.">
+    </figure>
+
+    <section aria-labelledby="hva">
+      <h2 id="hva">Det den gjør</h2>
+      <ul class="features">
+        <li><h3>Turnus</h3><p>Ferdig oppsett for 6-skift og 5-skift, eller din egen rotasjon. Egne tider for skift som er lengre i helgene.</p></li>
+        <li><h3>Hvem går når</h3><p>Hver dag viser hvilket lag som går formiddag, ettermiddag og natt.</p></li>
+        <li><h3>Varsel før vakt</h3><p>Fra 10 minutter til 3 timer før, også når appen er lukket.</p></li>
+        <li><h3>Kalendere</h3><p>Abonner på Google, Outlook, iCloud, Proton, Nextcloud og andre, eller importer en .ics-fil.</p></li>
+        <li><h3>Røde dager og venner</h3><p>Helligdager, merkedager, navnedager og skolerute, og hvilket skift vennene dine går.</p></li>
+        <li><h3>Vær</h3><p>Neste døgn og langtidsvarsel fra Meteorologisk institutt.</p></li>
+        <li><h3>Utskrift</h3><p>Måned eller hele året som PDF, og bakgrunnsbilde med vaktene dine.</p></li>
+        <li><h3>Ingen sporing</h3><p>Ingen innlogging, ingen reklame. Alt lagres på din egen maskin eller telefon.</p></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="se">
+      <h2 id="se">Se den i bruk</h2>
+      <figure class="video">
+        <video src="media/trailer.mp4" poster="media/trailer-poster.jpg" controls muted playsinline preload="none" width="1280" height="720"></video>
+        <figcaption>40 sekunder, uten lyd.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="bilder">
+      <h2 id="bilder">Flere visninger</h2>
+      <div class="gallery">
+        <figure><img src="media/skiftplan-ar.png" width="1200" height="754" alt="Årsvisning med hele året på én side og vaktene i farger." loading="lazy"><figcaption><b>Hele året</b> på én side, med vaktene i farger.</figcaption></figure>
+        <figure><img src="media/skiftplan-turnus.png" width="1200" height="754" alt="Oppsett av lag og rotasjon med forhåndsvisning." loading="lazy"><figcaption><b>Turnus</b>: velg 6-skift eller 5-skift, eller skriv din egen.</figcaption></figure>
+        <figure><img src="media/skiftplan-varsler.png" width="1200" height="754" alt="Innstillinger for varsel før vakt og eksport til kalender." loading="lazy"><figcaption><b>Varsler</b> før vakt, og vaktene som kalenderfil til telefonen.</figcaption></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="mobil">
+      <div class="phone">
+        <img src="media/telefon.gif" width="360" height="780" alt="Skiftplan på telefon: dagens vakt og månedsvisning." loading="lazy">
+        <div>
+          <h2 id="mobil">På telefonen</h2>
+          <p>Android-appen varsler før vakt, også når den er lukket. På iPhone kan du bruke nettappen: åpne den i Safari, trykk Del og velg «Legg til på Hjem-skjerm». Den virker uten nett, men kan ikke sende varsler. Eksporter heller vaktene som kalenderfil til Kalender-appen.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="last-ned" aria-labelledby="last-ned-tittel">
+      <h2 id="last-ned-tittel">Last ned</h2>
+      <div class="dl">
+        <h3>Windows</h3>
+        <table class="files">
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-oppsett.exe">Installasjonsprogram</a></td><td>Dobbeltklikk og følg veiviseren.</td><td class="size">122 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-portable.exe">Uten installasjon</a></td><td>Lagrer alt i en mappe ved siden av programmet.</td><td class="size">111 MB</td></tr>
+        </table>
+        <p class="note">Filene er ikke signert, så Windows SmartScreen spør første gang. Velg «Mer informasjon» og «Kjør likevel».</p>
+
+        <h3>Android</h3>
+        <table class="files">
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-android.apk">APK-fil</a></td><td>Åpne filen på telefonen og tillat installasjon fra filbehandleren.</td><td class="size">2 MB</td></tr>
+        </table>
+
+        <h3>iPhone</h3>
+        <table class="files">
+          <tr><td><a href="/app/">Nettapp</a></td><td>I Safari: trykk Del og velg «Legg til på Hjem-skjerm».</td><td class="size"></td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-ios-usignert.ipa">App for sidelasting</a></td><td>Med <a href="https://sidestore.io">SideStore</a> eller <a href="https://altstore.io">AltStore</a> og egen Apple-ID. Med gratis Apple-ID må den fornyes hver 7. dag.</td><td class="size">2 MB</td></tr>
+        </table>
+
+        <h3>Linux</h3>
+        <table class="files">
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan_1.0.0_amd64.deb">Ubuntu, Debian, Mint</a></td><td><code>sudo apt install ./skiftplan_1.0.0_amd64.deb</code></td><td class="size">102 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0.x86_64.rpm">Fedora, openSUSE</a></td><td><code>sudo dnf install ./skiftplan-1.0.0.x86_64.rpm</code></td><td class="size">91 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-x86_64.pkg.tar.zst">Arch, Manjaro, Omarchy</a></td><td><code>sudo pacman -U skiftplan-1.0.0-x86_64.pkg.tar.zst</code></td><td class="size">94 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0.flatpak">Flatpak, alle Linux</a></td><td><code>flatpak install --user skiftplan-1.0.0.flatpak</code></td><td class="size">93 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-x86_64.AppImage">AppImage</a></td><td>Uten installasjon. Gjør filen kjørbar og start den.</td><td class="size">127 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-linux-x64.tar.gz">tar.gz</a></td><td>Installerer i <code>~/.local</code> uten root.</td><td class="size">125 MB</td></tr>
+        </table>
+        <p class="note">Alle Linux-pakkene finnes også for arm64, for eksempel Raspberry Pi 4 og 5. På NixOS: <code>nix run github:runebalstad/skiftplan</code></p>
+
+        <p class="soon">Alle filer, arm64-pakker og sjekksummer ligger på <a href="https://github.com/runebalstad/skiftplan/releases/latest">GitHub</a>. Microsoft Store, Google Play og Flathub kommer.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p>Skiftplan er laget av Rune Balstad Sæther. Ideen kommer fra Skiftplan 4 av Arnt Ove Gravvold (2008).</p>
+      <p>Værdata fra <a href="https://api.met.no/">Meteorologisk institutt</a>. Skrift: Barlow.</p>
+    </div>
+    <div>
+      <p><a href="personvern/">Personvernerklæring</a></p>
+      <p><a href="https://github.com/runebalstad/skiftplan">Kildekode på GitHub</a></p>
+      <p>Spørsmål eller feil: <a href="mailto:admin@runeball.no">admin@runeball.no</a></p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Foreslå riktig fil for systemet til den som besøker siden.
+  (function () {
+    var ua = navigator.userAgent, base = 'https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/';
+    var btn = document.getElementById('primary'), note = document.getElementById('primary-note');
+    var pick = null;
+    if (/Android/i.test(ua)) pick = [base + 'skiftplan-1.0.0-android.apk', 'Last ned for Android', 'APK-fil, 2 MB'];
+    else if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) pick = ['/app/', 'Åpne nettappen', 'Legg den til på Hjem-skjermen fra Safari'];
+    else if (/Windows/i.test(ua)) pick = [base + 'Skiftplan-1.0.0-oppsett.exe', 'Last ned for Windows', 'Installasjonsprogram, 122 MB'];
+    else if (/Linux|X11/i.test(ua)) pick = ['#last-ned', 'Last ned for Linux', 'Velg pakken for din distribusjon'];
+    else if (/Macintosh/i.test(ua)) pick = ['/app/', 'Åpne nettappen', 'Det finnes ingen Mac-versjon ennå'];
+    if (!pick) return;
+    btn.href = pick[0];
+    btn.firstChild.nodeValue = pick[1];
+    note.textContent = pick[2];
+  })();
+</script>
 </body>
 </html>
