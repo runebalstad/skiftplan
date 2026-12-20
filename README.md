@@ -19,14 +19,15 @@ Alle Linux-pakker finnes for `x86_64` og `arm64` (Raspberry Pi 4/5, ARM-bærbare
 | Andre (Void, Gentoo, Solus …) | `skiftplan-1.0.0-linux-x64.tar.gz` | `tar xf skiftplan-*.tar.gz && ./skiftplan-*/install.sh` |
 | Uten installasjon | `Skiftplan-1.0.0-x86_64.AppImage` | `chmod +x Skiftplan-*.AppImage && ./Skiftplan-*.AppImage` |
 | Flatpak (alle Linux) | `skiftplan-1.0.0.flatpak` | `flatpak install --user skiftplan-1.0.0.flatpak` |
-| Windows | `Skiftplan-1.0.0-oppsett.exe` | Dobbeltklikk. Eller `Skiftplan-1.0.0-portable.exe` uten installasjon. |
+| Windows | [Microsoft Store](https://apps.microsoft.com/detail/9MXGK0R99D6L) | Installer derfra. Oppdateres automatisk. |
+| Windows, uten Store | `Skiftplan-1.0.0-oppsett.exe` | Dobbeltklikk. Eller `Skiftplan-1.0.0-portable.exe` uten installasjon. |
 | Android | `skiftplan-1.0.0-android.apk` | Åpne filen på telefonen og tillat installasjon fra filbehandleren. |
 | iPhone, nettapp | [skiftplan.runeball.no/app](https://skiftplan.runeball.no/app/) | I Safari: Del → «Legg til på Hjem-skjerm». |
 | iPhone, egen app | `Skiftplan-1.0.0-ios-usignert.ipa` | Med [SideStore](https://sidestore.io) eller [AltStore](https://altstore.io) og egen Apple-ID. |
 
 - AppImage trenger FUSE 2 (`fuse2` på Arch, `libfuse2t64` på Ubuntu 24.04), eller kjør med `APPIMAGE_EXTRACT_AND_RUN=1`.
 - `tar.gz` installerer til `~/.local` uten root. Avinstaller med `./install.sh --remove`.
-- Windows-filene er ikke signert, så SmartScreen spør første gang. Microsoft Store-versjonen er signert av Microsoft.
+- Windows-filene på GitHub er ikke signert, så SmartScreen spør første gang. Versjonen fra Microsoft Store er signert av Microsoft.
 - Flatpak-filen henter Electron-grunnlaget fra Flathub første gang (`flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`).
 - iPhone-nettappen fungerer uten nett, men kan ikke sende varsler før vakt; eksporter vaktene som `.ics` til Kalender-appen i stedet.
 - Sidelastet iPhone-app med gratis Apple-ID må fornyes hver 7. dag (SideStore/AltStore gjør det selv).
@@ -35,8 +36,8 @@ Alle Linux-pakker finnes for `x86_64` og `arm64` (Raspberry Pi 4/5, ARM-bærbare
 
 | Plattform | Hvor |
 |---|---|
-| **Linux** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Flathub er på vei. |
-| **Windows** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Microsoft Store er på vei. |
+| **Linux** | Under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). |
+| **Windows** | [Microsoft Store](https://apps.microsoft.com/detail/9MXGK0R99D6L), eller under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). |
 | **Android** | APK under [Releases](https://github.com/runebalstad/skiftplan/releases/latest). Google Play og F-Droid er på vei. |
 | **iPhone** | Nettapp på [skiftplan.runeball.no/app](https://skiftplan.runeball.no/app/), eller `.ipa` under [Releases](https://github.com/runebalstad/skiftplan/releases/latest) for sidelasting. |
 
