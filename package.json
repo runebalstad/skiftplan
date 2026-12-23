@@ -12,6 +12,7 @@
     "start": "electron .",
     "portable": "electron . --portable",
     "test": "node --test test/",
+    "kpi": "node tools/kpi.mjs",
     "dist:linux": "electron-builder --linux && sh packaging/linux/make-tarballs.sh",
     "dist:win": "electron-builder --win",
     "dist": "npm run dist:linux && npm run dist:win",

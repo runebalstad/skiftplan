@@ -170,9 +170,9 @@
       <h1>Skiftkalender for deg som går skift</h1>
       <p class="lead">Se hvilket lag som går formiddag, ettermiddag og natt, dag for dag eller hele året, og få varsel før vakten starter. Gratis, uten innlogging og uten reklame.</p>
       <div class="actions">
-        <a class="btn" id="primary" href="#last-ned">Last ned Skiftplan<small id="primary-note">Linux, Windows, Android og iPhone</small></a>
+        <a class="btn" id="primary" href="#last-ned" data-umami-event="download" data-umami-event-platform="auto">Last ned Skiftplan<small id="primary-note">Linux, Windows, Android og iPhone</small></a>
         <a href="#last-ned">Alle nedlastinger</a>
-        <a href="/app/">Åpne nettappen</a>
+        <a href="/app/" data-umami-event="open-webapp">Åpne nettappen</a>
       </div>
       <p class="meta">Versjon 1.0.0, desember 2026. Åpen kildekode (MIT).</p>
 
@@ -245,31 +245,32 @@
       <div class="dl">
         <h3>Windows</h3>
         <table class="files">
-          <tr><td><a href="https://apps.microsoft.com/detail/9MXGK0R99D6L">Microsoft Store</a></td><td>Signert av Microsoft og oppdateres automatisk.</td><td class="size"></td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-oppsett.exe">Installasjonsprogram</a></td><td>Dobbeltklikk og følg veiviseren.</td><td class="size">122 MB</td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-portable.exe">Uten installasjon</a></td><td>Lagrer alt i en mappe ved siden av programmet.</td><td class="size">111 MB</td></tr>
+          <tr><td><a href="https://apps.microsoft.com/detail/9MXGK0R99D6L" data-umami-event="download" data-umami-event-platform="windows-store">Microsoft Store</a></td><td>Signert av Microsoft og oppdateres automatisk.</td><td class="size"></td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-oppsett.exe" data-umami-event="download" data-umami-event-platform="windows-installer">Installasjonsprogram</a></td><td>Dobbeltklikk og følg veiviseren.</td><td class="size">122 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-portable.exe" data-umami-event="download" data-umami-event-platform="windows-portable">Uten installasjon</a></td><td>Lagrer alt i en mappe ved siden av programmet.</td><td class="size">111 MB</td></tr>
         </table>
         <p class="note">Filene fra GitHub er ikke signert, så Windows SmartScreen spør første gang. Velg «Mer informasjon» og «Kjør likevel».</p>
 
         <h3>Android</h3>
         <table class="files">
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-android.apk">APK-fil</a></td><td>Åpne filen på telefonen og tillat installasjon fra filbehandleren.</td><td class="size">2 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-android.apk" data-umami-event="download" data-umami-event-platform="android-apk">APK-fil</a></td><td>Åpne filen på telefonen og tillat installasjon fra filbehandleren.</td><td class="size">2 MB</td></tr>
+          <tr><td><a href="https://play.google.com/apps/testing/skift.plan" data-umami-event="play-test" data-umami-event-platform="android-play-test">Google Play (lukket test)</a></td><td>Vil du teste i 14 dager? Send e-post til <a href="mailto:admin@runeball.no?subject=Skiftplan%20Android-test">admin@runeball.no</a> for tilgang, eller åpne lenken hvis du allerede er lagt til.</td><td class="size"></td></tr>
         </table>
 
         <h3>iPhone</h3>
         <table class="files">
-          <tr><td><a href="/app/">Nettapp</a></td><td>I Safari: trykk Del og velg «Legg til på Hjem-skjerm».</td><td class="size"></td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-ios-usignert.ipa">App for sidelasting</a></td><td>Med <a href="https://sidestore.io">SideStore</a> eller <a href="https://altstore.io">AltStore</a> og egen Apple-ID. Med gratis Apple-ID må den fornyes hver 7. dag.</td><td class="size">2 MB</td></tr>
+          <tr><td><a href="/app/" data-umami-event="open-webapp" data-umami-event-platform="ios-pwa">Nettapp</a></td><td>I Safari: trykk Del og velg «Legg til på Hjem-skjerm».</td><td class="size"></td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-ios-usignert.ipa" data-umami-event="download" data-umami-event-platform="ios-ipa">App for sidelasting</a></td><td>Med <a href="https://sidestore.io">SideStore</a> eller <a href="https://altstore.io">AltStore</a> og egen Apple-ID. Med gratis Apple-ID må den fornyes hver 7. dag.</td><td class="size">2 MB</td></tr>
         </table>
 
         <h3>Linux</h3>
         <table class="files">
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan_1.0.0_amd64.deb">Ubuntu, Debian, Mint</a></td><td><code>sudo apt install ./skiftplan_1.0.0_amd64.deb</code></td><td class="size">102 MB</td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0.x86_64.rpm">Fedora, openSUSE</a></td><td><code>sudo dnf install ./skiftplan-1.0.0.x86_64.rpm</code></td><td class="size">91 MB</td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-x86_64.pkg.tar.zst">Arch, Manjaro, Omarchy</a></td><td><code>sudo pacman -U skiftplan-1.0.0-x86_64.pkg.tar.zst</code></td><td class="size">94 MB</td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0.flatpak">Flatpak, alle Linux</a></td><td><code>flatpak install --user skiftplan-1.0.0.flatpak</code></td><td class="size">93 MB</td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-x86_64.AppImage">AppImage</a></td><td>Uten installasjon. Gjør filen kjørbar og start den.</td><td class="size">127 MB</td></tr>
-          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-linux-x64.tar.gz">tar.gz</a></td><td>Installerer i <code>~/.local</code> uten root.</td><td class="size">125 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan_1.0.0_amd64.deb" data-umami-event="download" data-umami-event-platform="linux-deb">Ubuntu, Debian, Mint</a></td><td><code>sudo apt install ./skiftplan_1.0.0_amd64.deb</code></td><td class="size">102 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0.x86_64.rpm" data-umami-event="download" data-umami-event-platform="linux-rpm">Fedora, openSUSE</a></td><td><code>sudo dnf install ./skiftplan-1.0.0.x86_64.rpm</code></td><td class="size">91 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-x86_64.pkg.tar.zst" data-umami-event="download" data-umami-event-platform="linux-arch">Arch, Manjaro, Omarchy</a></td><td><code>sudo pacman -U skiftplan-1.0.0-x86_64.pkg.tar.zst</code></td><td class="size">94 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0.flatpak" data-umami-event="download" data-umami-event-platform="linux-flatpak">Flatpak, alle Linux</a></td><td><code>flatpak install --user skiftplan-1.0.0.flatpak</code></td><td class="size">93 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/Skiftplan-1.0.0-x86_64.AppImage" data-umami-event="download" data-umami-event-platform="linux-appimage">AppImage</a></td><td>Uten installasjon. Gjør filen kjørbar og start den.</td><td class="size">127 MB</td></tr>
+          <tr><td><a href="https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/skiftplan-1.0.0-linux-x64.tar.gz" data-umami-event="download" data-umami-event-platform="linux-tar">tar.gz</a></td><td>Installerer i <code>~/.local</code> uten root.</td><td class="size">125 MB</td></tr>
         </table>
         <p class="note">Alle Linux-pakkene finnes også for arm64, for eksempel Raspberry Pi 4 og 5. På NixOS: <code>nix run github:runebalstad/skiftplan</code></p>
 
@@ -299,16 +300,32 @@
     var ua = navigator.userAgent, base = 'https://github.com/runebalstad/skiftplan/releases/download/v1.0.0/';
     var btn = document.getElementById('primary'), note = document.getElementById('primary-note');
     var pick = null;
-    if (/Android/i.test(ua)) pick = [base + 'skiftplan-1.0.0-android.apk', 'Last ned for Android', 'APK-fil, 2 MB'];
-    else if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) pick = ['/app/', 'Åpne nettappen', 'Legg den til på Hjem-skjermen fra Safari'];
-    else if (/Windows/i.test(ua)) pick = ['https://apps.microsoft.com/detail/9MXGK0R99D6L', 'Hent i Microsoft Store', 'Gratis, oppdateres automatisk'];
-    else if (/Linux|X11/i.test(ua)) pick = ['#last-ned', 'Last ned for Linux', 'Velg pakken for din distribusjon'];
-    else if (/Macintosh/i.test(ua)) pick = ['/app/', 'Åpne nettappen', 'Det finnes ingen Mac-versjon ennå'];
+    if (/Android/i.test(ua)) pick = [base + 'skiftplan-1.0.0-android.apk', 'Last ned for Android', 'APK-fil, 2 MB', 'android-apk'];
+    else if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) pick = ['/app/', 'Åpne nettappen', 'Legg den til på Hjem-skjermen fra Safari', 'ios-pwa'];
+    else if (/Windows/i.test(ua)) pick = ['https://apps.microsoft.com/detail/9MXGK0R99D6L', 'Hent i Microsoft Store', 'Gratis, oppdateres automatisk', 'windows-store'];
+    else if (/Linux|X11/i.test(ua)) pick = ['#last-ned', 'Last ned for Linux', 'Velg pakken for din distribusjon', 'linux-anchor'];
+    else if (/Macintosh/i.test(ua)) pick = ['/app/', 'Åpne nettappen', 'Det finnes ingen Mac-versjon ennå', 'mac-pwa'];
     if (!pick) return;
     btn.href = pick[0];
     btn.firstChild.nodeValue = pick[1];
     note.textContent = pick[2];
+    btn.setAttribute('data-umami-event-platform', pick[3]);
   })();
+</script>
+<script data-goatcounter="https://skiftplan.runeball.no/stats/count" async src="https://skiftplan.runeball.no/stats/count.js"></script>
+<script>
+  // Mål nedlastingsklikk per plattform i selvhøstet, cookiefri GoatCounter.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[data-umami-event]') : null;
+    if (!a || !window.goatcounter || typeof window.goatcounter.count !== 'function') return;
+    var ev = a.getAttribute('data-umami-event');
+    var plat = a.getAttribute('data-umami-event-platform') || 'unknown';
+    window.goatcounter.count({
+      path: ev + '/' + plat,
+      title: ev + ': ' + plat,
+      event: true,
+    });
+  });
 </script>
 </body>
 </html>
