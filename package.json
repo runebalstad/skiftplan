@@ -11,7 +11,7 @@
   "scripts": {
     "start": "electron .",
     "portable": "electron . --portable",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "kpi": "node tools/kpi.mjs",
     "dist:linux": "electron-builder --linux && sh packaging/linux/make-tarballs.sh",
     "dist:win": "electron-builder --win",
